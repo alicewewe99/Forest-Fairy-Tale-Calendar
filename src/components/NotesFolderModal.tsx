@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { X, Folder, Search, Calendar, Plus, FileText, Sparkles, Tag, ArrowUpDown } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Folder, Search, Plus, ArrowUpDown } from 'lucide-react';
 import { formatDateKey, getLunarText, getHolidayInfo } from '../data/calendarData';
 
 interface NotesFolderModalProps {
@@ -28,11 +28,9 @@ export const NotesFolderModal: React.FC<NotesFolderModalProps> = ({
   if (!isOpen) return null;
 
   const weekDays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
-  const currentMonthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
 
-  // Parse all notes
   const allNotesList = (Object.entries(customNotes) as [string, string][])
-    .filter(([_, text]) => typeof text === 'string' && text.trim().length > 0)
+    .filter(([, text]) => typeof text === 'string' && text.trim().length > 0)
     .map(([dateKey, text]) => {
       const [yStr, mStr, dStr] = dateKey.split('-');
       const y = parseInt(yStr, 10);
@@ -43,7 +41,6 @@ export const NotesFolderModal: React.FC<NotesFolderModalProps> = ({
       const { holiday, isOff } = getHolidayInfo(y, m, d, dayOfWeek);
       const lunarText = getLunarText(y, m, d);
       const stamps = customStamps[dateKey] || [];
-
       return {
         dateKey,
         year: y,
@@ -58,34 +55,24 @@ export const NotesFolderModal: React.FC<NotesFolderModalProps> = ({
       };
     });
 
-  // Filter notes
-  const filteredNotes = allNotesList.filter((item) => {
-    // 1. Scope filter
-    if (filterScope === 'month') {
-      if (item.year !== currentYear || item.month !== currentMonth) {
+  const filteredNotes = allNotesList
+    .filter((item) => {
+      if (filterScope === 'month' && (item.year !== currentYear || item.month !== currentMonth)) {
         return false;
       }
-    }
-    // 2. Search query filter
-    if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
-      const matchText = item.text.toLowerCase().includes(q);
-      const matchDate = item.dateKey.includes(q);
-      const matchHoliday = item.holidayName?.toLowerCase().includes(q);
-      const matchLunar = item.lunarText.toLowerCase().includes(q);
-      const matchStamp = item.stamps.some((s) => s.includes(q));
-      if (!matchText && !matchDate && !matchHoliday && !matchLunar && !matchStamp) {
-        return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        return (
+          item.text.toLowerCase().includes(q) ||
+          item.dateKey.includes(q) ||
+          Boolean(item.holidayName?.toLowerCase().includes(q)) ||
+          item.lunarText.toLowerCase().includes(q) ||
+          item.stamps.some((s) => s.includes(q))
+        );
       }
-    }
-    return true;
-  });
-
-  // Sort notes
-  filteredNotes.sort((a, b) => {
-    const cmp = a.dateKey.localeCompare(b.dateKey);
-    return sortOrder === 'asc' ? cmp : -cmp;
-  });
+      return true;
+    })
+    .sort((a, b) => (sortOrder === 'asc' ? a.dateKey.localeCompare(b.dateKey) : b.dateKey.localeCompare(a.dateKey)));
 
   const monthCount = allNotesList.filter(
     (item) => item.year === currentYear && item.month === currentMonth
@@ -107,55 +94,51 @@ export const NotesFolderModal: React.FC<NotesFolderModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-50 bg-[#2A140C]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-[#FFFDF9] rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border-2 border-[#D4A373] text-[#2D241E] max-h-[90vh] flex flex-col"
+        className="folk-paper-card rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl text-[#382015] max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-[#E9DAC1] pb-3 mb-3 flex-shrink-0">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-[#E4CBA4] pb-3 mb-3 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-[#FAF0CA] border border-[#E0A96D] flex items-center justify-center text-2xl shadow-xs">
-              📁
+            <div className="w-10 h-10 rounded-xl bg-[#F6E4C1] border border-[#C98E4B] flex items-center justify-center">
+              <Folder className="w-5 h-5 text-[#B83B28]" />
             </div>
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-extrabold text-base sm:text-lg text-[#582F0E] leading-tight">
-                  童話備忘筆記資料夾
-                </h3>
-                <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-[#FAF0CA] text-[#856404] border border-[#FFEBAA]">
-                  總計 {totalCount} 則筆記
-                </span>
-              </div>
-              <p className="text-xs text-[#7F5539] mt-0.5">
-                統一收納所有日期行程、公事看診與生活提醒
+              <h3 className="font-folk-display font-bold text-base sm:text-lg text-[#4A1E14] leading-tight">
+                備忘筆記資料夾
+              </h3>
+              <p className="text-xs text-[#7A4A30] mt-0.5 tabular-nums">
+                總計 {totalCount} 則筆記 · 統一收納行程、公事與看診提醒
               </p>
             </div>
           </div>
           <button
             id="closeNotesFolderBtn"
+            type="button"
             onClick={onClose}
-            className="text-[#9C6644] hover:text-[#582F0E] p-1.5 rounded-xl hover:bg-[#FAF0CA]/50 transition cursor-pointer"
+            className="text-[#7A4A30] hover:text-[#382015] p-1.5 rounded-xl hover:bg-[#F3E2C3] transition cursor-pointer"
+            aria-label="關閉"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Filter Controls & Search */}
-        <div className="space-y-2 mb-3 flex-shrink-0">
-          {/* Tabs and Add Button */}
+        {/* Filter & Search */}
+        <div className="space-y-2.5 mb-3 shrink-0">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5 bg-[#FAF6F0] p-1 rounded-xl border border-[#E9DAC1]">
+            <div className="inline-flex items-center gap-1 bg-[#F3E2C3] p-1 rounded-xl border border-[#D8B074]">
               <button
                 type="button"
                 id="notesFolderTabMonth"
                 onClick={() => setFilterScope('month')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer tabular-nums ${
                   filterScope === 'month'
-                    ? 'bg-[#E76F51] text-white shadow-xs'
-                    : 'text-[#6F441F] hover:bg-[#FAF0CA]'
+                    ? 'bg-[#B83B28] text-[#FFF9EE]'
+                    : 'text-[#5A2D19] hover:bg-[#FAF0DB]'
                 }`}
               >
                 {currentYear}年{currentMonth + 1}月 ({monthCount})
@@ -164,10 +147,10 @@ export const NotesFolderModal: React.FC<NotesFolderModalProps> = ({
                 type="button"
                 id="notesFolderTabAll"
                 onClick={() => setFilterScope('all')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer tabular-nums ${
                   filterScope === 'all'
-                    ? 'bg-[#E76F51] text-white shadow-xs'
-                    : 'text-[#6F441F] hover:bg-[#FAF0CA]'
+                    ? 'bg-[#B83B28] text-[#FFF9EE]'
+                    : 'text-[#5A2D19] hover:bg-[#FAF0DB]'
                 }`}
               >
                 所有筆記 ({totalCount})
@@ -178,40 +161,39 @@ export const NotesFolderModal: React.FC<NotesFolderModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
-                className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#FAF6F0] hover:bg-[#FAF0CA] border border-[#E9DAC1] text-[#6F441F] flex items-center gap-1 transition cursor-pointer"
-                title="切換日期排序"
+                className="min-h-[34px] px-2.5 py-1 rounded-xl text-xs font-bold bg-[#FFFDF8] hover:bg-[#F6E4C1] border border-[#CFA268] text-[#4A2213] flex items-center gap-1 transition cursor-pointer"
               >
-                <ArrowUpDown className="w-3.5 h-3.5 text-[#E76F51]" />
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#B83B28]" />
                 <span>{sortOrder === 'asc' ? '日期順序' : '最新在前'}</span>
               </button>
               <button
                 type="button"
                 id="notesFolderWriteTodayBtn"
                 onClick={handleWriteToday}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FAF0CA] hover:bg-[#F4D35E] text-[#6F441F] border border-[#E0A96D] flex items-center gap-1 shadow-2xs transition cursor-pointer"
+                className="min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold bg-[#F6E4C1] hover:bg-[#EED29E] text-[#4A2213] border border-[#C88F4B] flex items-center gap-1 transition cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5 text-[#E76F51]" />
+                <Plus className="w-3.5 h-3.5 text-[#B83B28]" />
                 <span>寫今日筆記</span>
               </button>
             </div>
           </div>
 
-          {/* Search Bar */}
           <div className="relative">
-            <Search className="w-4 h-4 text-[#9C6644] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#8E5B3A] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               id="notesFolderSearchInput"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="搜尋筆記內容、標籤、公事、看診、日期..."
-              className="w-full bg-white border border-[#D4A373] focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/20 rounded-xl pl-9 pr-8 py-1.5 text-xs text-[#2D241E] placeholder:text-[#9C6644]/60 outline-none transition"
+              placeholder="搜尋筆記內容、公事、看診、節日或日期..."
+              className="w-full bg-[#FFFDF8] border border-[#CFA268] focus:border-[#B83B28] focus-visible:ring-2 focus-visible:ring-[#B83B28]/20 rounded-xl pl-9 pr-8 py-2 text-xs text-[#382015] placeholder:text-[#9A6F50] outline-none transition"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8E5B3A] hover:text-[#382015] p-0.5 cursor-pointer"
+                aria-label="清除搜尋"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -219,95 +201,74 @@ export const NotesFolderModal: React.FC<NotesFolderModalProps> = ({
           </div>
         </div>
 
-        {/* Notes List Content Area */}
-        <div className="flex-grow overflow-y-auto pr-1 space-y-2">
+        {/* Notes List */}
+        <div className="flex-grow overflow-y-auto pr-1">
           {filteredNotes.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[#9C6644] bg-[#FAF6F0] rounded-2xl border border-[#E9DAC1]/60 flex flex-col items-center justify-center gap-2">
-              <span className="text-3xl">📭</span>
-              <p className="font-bold text-sm text-[#6F441F]">
-                {searchQuery ? '沒有符合搜尋條件的筆記' : '此資料夾內目前尚無筆記'}
+            <div className="folk-dashed-frame py-12 px-4 text-center text-xs text-[#7A4A30] bg-[#FFFDF8]/75 rounded-2xl flex flex-col items-center gap-2">
+              <p className="font-folk-display font-bold text-sm text-[#4A2213]">
+                {searchQuery ? '沒有符合搜尋條件的筆記' : '目前尚無日期筆記'}
               </p>
-              <p className="text-[11px] text-[#B08968] max-w-xs">
-                💡 點擊「寫今日筆記」或直接點選日曆中的任意日期，即可記錄行程與公事看診！
+              <p className="text-[11px] text-[#8E5B3A] max-w-xs">
+                點選「寫今日筆記」或切換至「寫筆記」模式後點擊日曆任意日期即可新增。
               </p>
               <button
                 type="button"
                 onClick={handleWriteToday}
-                className="mt-2 px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-[#E76F51] hover:bg-[#D45A3C] transition shadow-xs cursor-pointer"
+                className="mt-2 min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold text-[#FFF9EE] bg-[#B83B28] hover:bg-[#9B2F1F] transition cursor-pointer"
               >
-                立即記錄第一則筆記
+                記錄第一則筆記
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {filteredNotes.map((item) => (
-                <div
+                <button
+                  type="button"
                   key={item.dateKey}
                   id={`folderNoteCard-${item.dateKey}`}
                   onClick={() => handleCardClick(item.dateKey)}
-                  className="bg-white hover:bg-[#FFFBF4] border border-[#E9DAC1] hover:border-[#D4A373] rounded-2xl p-3 transition shadow-2xs hover:shadow-xs cursor-pointer flex flex-col justify-between group"
+                  className="text-left bg-[#FFFDF8] hover:bg-[#FCF2E2] border border-[#DFC295] hover:border-[#C48945] rounded-2xl p-3.5 transition cursor-pointer flex flex-col justify-between group"
                 >
-                  <div>
-                    {/* Card Top: Date & Badges */}
-                    <div className="flex items-center justify-between gap-1 mb-1.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-black text-[#582F0E]">
-                          {item.year}年{item.month + 1}月{item.day}日
-                        </span>
-                        <span
-                          className={`text-[11px] font-bold ${
-                            item.isOff ? 'text-[#C2185B]' : 'text-[#6F441F]'
-                          }`}
-                        >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-1 text-xs">
+                      <span className="font-bold text-[#4A2213] tabular-nums">
+                        {item.year}年{item.month + 1}月{item.day}日{' '}
+                        <span className={item.isOff ? 'text-[#9E1B32]' : 'text-[#7A4A30]'}>
                           ({item.weekDay})
                         </span>
-                        {item.holidayName && (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded font-bold bg-[#F8BBD0] text-[#C2185B]">
-                            {item.holidayName}
-                          </span>
-                        )}
-                      </div>
-
+                      </span>
                       {item.stamps.length > 0 && (
-                        <div className="flex items-center gap-0.5 text-xs bg-[#FAF6F0] px-1.5 py-0.5 rounded-md border border-[#E9DAC1]/50">
-                          {item.stamps.map((st, sIdx) => (
-                            <span key={sIdx}>{st}</span>
-                          ))}
-                        </div>
+                        <span className="text-xs tracking-wide">{item.stamps.join('')}</span>
                       )}
                     </div>
-
-                    {/* Card Body: Note Text */}
-                    <p className="text-xs text-[#2D241E] line-clamp-3 whitespace-pre-line leading-relaxed bg-[#FAF6F0]/40 p-2 rounded-xl border border-[#E9DAC1]/40">
+                    <p className="text-xs text-[#382015] line-clamp-3 whitespace-pre-line leading-relaxed">
                       {item.text}
                     </p>
                   </div>
-
-                  {/* Card Bottom: Lunar Info & Edit Hint */}
-                  <div className="mt-2.5 pt-1.5 border-t border-[#FAF0CA] flex items-center justify-between text-[11px] text-[#9C6644]">
-                    <span>農曆 {item.lunarText}</span>
-                    <span className="text-[#E76F51] font-bold group-hover:underline flex items-center gap-0.5">
-                      <span>點擊編輯</span>
-                      <span>📝</span>
+                  <div className="mt-2.5 pt-2 border-t border-[#ECD8B6] flex items-center justify-between text-[11px] text-[#7D4F35]">
+                    <span>
+                      農曆 {item.lunarText}
+                      {item.holidayName ? ` · ${item.holidayName}` : ''}
                     </span>
+                    <span className="text-[#B83B28] font-bold group-hover:underline">編輯</span>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           )}
         </div>
 
-        {/* Modal Footer */}
-        <div className="mt-3 pt-2.5 border-t border-[#E9DAC1] flex items-center justify-between text-xs text-[#7F5539] flex-shrink-0">
-          <span>
-            目前顯示：<strong className="text-[#582F0E]">{filteredNotes.length}</strong> 則筆記
+        {/* Footer */}
+        <div className="mt-3 pt-2.5 border-t border-[#E4CBA4] flex items-center justify-between text-xs text-[#7A4A30] shrink-0">
+          <span className="tabular-nums">
+            顯示 <strong className="text-[#4A2213]">{filteredNotes.length}</strong> 則筆記
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-xl font-bold text-[#6F441F] bg-[#FAF6F0] hover:bg-[#E9DAC1] border border-[#D4A373] transition cursor-pointer"
+            className="min-h-[36px] px-4 py-1.5 rounded-xl font-bold text-[#4A2213] bg-[#F3E2C3] hover:bg-[#E7CE9F] border border-[#CFA268] transition cursor-pointer"
           >
-            關閉資料夾
+            關閉
           </button>
         </div>
       </div>

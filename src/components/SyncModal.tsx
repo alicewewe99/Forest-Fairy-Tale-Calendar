@@ -1,14 +1,13 @@
-import React, { useRef } from 'react';
-import { Download, Upload, Calendar, X, FileText, CheckCircle2 } from 'lucide-react';
-import { HOLIDAY_MAP_2026, HOLIDAY_MAP_2027, HOLIDAY_MAP_2028 } from '../data/holidays2026_2028';
+import React, { useState, useRef } from 'react';
+import { X, Download, Upload, Copy, Check } from 'lucide-react';
 
 interface SyncModalProps {
   isOpen: boolean;
   onClose: () => void;
   customStamps: Record<string, string[]>;
-  customNotes?: Record<string, string>;
-  onImportStamps: (imported: Record<string, string[]>) => void;
-  onImportNotes?: (imported: Record<string, string>) => void;
+  customNotes: Record<string, string>;
+  onImportStamps: (stamps: Record<string, string[]>) => void;
+  onImportNotes: (notes: Record<string, string>) => void;
   onShowToast: (msg: string) => void;
 }
 
@@ -16,245 +15,164 @@ export const SyncModal: React.FC<SyncModalProps> = ({
   isOpen,
   onClose,
   customStamps,
-  customNotes = {},
+  customNotes,
   onImportStamps,
   onImportNotes,
   onShowToast,
 }) => {
+  const [pasteData, setPasteData] = useState('');
+  const [copied, setCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   if (!isOpen) return null;
 
-  // 1. Generate standard .ics (iCalendar) file compatible with iPhone / Android / Google Calendar
-  const handleExportICS = () => {
-    let icsContent = [
-      "BEGIN:VCALENDAR",
-      "VERSION:2.0",
-      "PRODID:-//Squirrel and Panda Fairy Calendar//TW//ZH",
-      "CALSCALE:GREGORIAN",
-      "METHOD:PUBLISH",
-      "X-WR-CALNAME:花栗鼠與貓熊童話月曆行事曆",
-      "X-WR-TIMEZONE:Asia/Taipei",
-    ];
+  const buildPayload = () =>
+    JSON.stringify(
+      {
+        app: '花栗鼠與貓熊童話月曆',
+        exportedAt: new Date().toISOString(),
+        stamps: customStamps,
+        notes: customNotes,
+      },
+      null,
+      2
+    );
 
-    // Export Official Taiwan Holidays
-    const allHolidays = { ...HOLIDAY_MAP_2026, ...HOLIDAY_MAP_2027, ...HOLIDAY_MAP_2028 };
-    Object.entries(allHolidays).forEach(([dateStr, h]) => {
-      const cleanDate = dateStr.replace(/-/g, "");
-      icsContent.push(
-        "BEGIN:VEVENT",
-        `UID:holiday-${cleanDate}@fairycalendar.app`,
-        `DTSTAMP:${cleanDate}T000000Z`,
-        `DTSTART;VALUE=DATE:${cleanDate}`,
-        `SUMMARY:🇹🇼 ${h.name}${h.isOff ? '【國定假】' : ''}`,
-        `DESCRIPTION:${h.name} - 花栗鼠與貓熊童話月曆法定休假日`,
-        "STATUS:CONFIRMED",
-        "TRANSP:TRANSPARENT",
-        "END:VEVENT"
-      );
-    });
-
-    // Export User Custom Stamped Events & Notes
-    const allUserDates = new Set([
-      ...Object.keys(customStamps),
-      ...Object.keys(customNotes),
-    ]);
-
-    allUserDates.forEach((dateStr) => {
-      const stamps = customStamps[dateStr] || [];
-      const note = (customNotes[dateStr] || '').trim();
-      if (stamps.length === 0 && !note) return;
-
-      const cleanDate = dateStr.replace(/-/g, "");
-      const stampEmojis = stamps.join(" ");
-      const summaryPrefix = note ? "📝 " : "🐿️ ";
-      const summaryText = note
-        ? `${summaryPrefix}${stampEmojis ? `[${stampEmojis}] ` : ""}${note.slice(0, 20)}`
-        : `${summaryPrefix}特殊標記 [${stampEmojis}]`;
-
-      const descParts = [];
-      if (stampEmojis) descParts.push(`印章標記: ${stampEmojis}`);
-      if (note) descParts.push(`備忘筆記: ${note}`);
-
-      icsContent.push(
-        "BEGIN:VEVENT",
-        `UID:note-${cleanDate}-${Date.now()}@fairycalendar.app`,
-        `DTSTAMP:${cleanDate}T000000Z`,
-        `DTSTART;VALUE=DATE:${cleanDate}`,
-        `SUMMARY:${summaryText}`,
-        `DESCRIPTION:${descParts.join(" \\n ")} (日期: ${dateStr})`,
-        "STATUS:CONFIRMED",
-        "TRANSP:OPAQUE",
-        "END:VEVENT"
-      );
-    });
-
-    icsContent.push("END:VCALENDAR");
-
-    const blob = new Blob([icsContent.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+  const handleDownloadJson = () => {
+    const blob = new Blob([buildPayload()], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = "fairy-calendar-events.ics";
+    a.download = `squirrel-panda-calendar-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    onShowToast("已匯出 iCalendar (.ics) 行事曆檔案（含國定假、印章與筆記）！");
+    onShowToast('已匯出月曆備份檔！');
   };
 
-  // 2. Export JSON backup
-  const handleExportJSON = () => {
-    const data = {
-      app: "squirrel-panda-fairy-calendar",
-      version: "2.1",
-      exportTime: new Date().toISOString(),
-      customStamps,
-      customNotes,
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `fairy-calendar-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    onShowToast("已匯出個人印章與筆記備份 JSON 檔案！");
+  const handleCopyJson = () => {
+    navigator.clipboard?.writeText(buildPayload());
+    setCopied(true);
+    onShowToast('已複製備份代碼！');
+    setTimeout(() => setCopied(false), 2000);
   };
 
-  // 3. Import JSON backup
+  const applyImportedJson = (raw: string) => {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.stamps && typeof parsed.stamps === 'object') {
+          onImportStamps(parsed.stamps);
+        }
+        if (parsed.notes && typeof parsed.notes === 'object') {
+          onImportNotes(parsed.notes);
+        }
+        onShowToast('已成功還原印章與筆記！');
+        setPasteData('');
+        onClose();
+        return;
+      }
+      onShowToast('備份格式不正確，請確認 JSON 內容');
+    } catch {
+      onShowToast('解析失敗，請貼上完整的 JSON 備份代碼');
+    }
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const text = event.target?.result as string;
-        const parsed = JSON.parse(text);
-        let importedCount = 0;
-        if (parsed.customStamps && typeof parsed.customStamps === 'object') {
-          onImportStamps(parsed.customStamps);
-          importedCount++;
-        }
-        if (parsed.customNotes && typeof parsed.customNotes === 'object' && onImportNotes) {
-          onImportNotes(parsed.customNotes);
-          importedCount++;
-        }
-        if (importedCount > 0) {
-          onShowToast("成功匯入個人行事曆標記與備忘筆記！");
-          onClose();
-        } else {
-          onShowToast("檔案格式不符合，請確認為正確的童話月曆備份檔");
-        }
-      } catch (err) {
-        console.error(err);
-        onShowToast("讀取檔案失敗，請檢查檔案格式");
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        applyImportedJson(reader.result);
       }
     };
     reader.readAsText(file);
+    e.target.value = '';
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3">
-      <div className="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl border-2 border-[#D4A373] text-[#2D241E] max-h-[92vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-200 pb-3 mb-4">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-[#FAF0CA] flex items-center justify-center text-xl">
-              🔄
-            </div>
-            <div>
-              <h3 className="font-extrabold text-base sm:text-lg text-[#8B5A2B] leading-tight">
-                手機行事曆匯出與匯入同步
-              </h3>
-              <p className="text-xs text-gray-500">支援 iPhone、Android、Google 日曆與 Outlook</p>
-            </div>
+    <div
+      className="fixed inset-0 z-50 bg-[#2A140C]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="folk-paper-card rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl text-[#382015] space-y-4 max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-[#E4CBA4] pb-3">
+          <div>
+            <h3 className="font-folk-display font-bold text-lg text-[#4A1E14]">
+              行事曆備份與同步
+            </h3>
+            <p className="text-xs text-[#7A4A30]">
+              匯出或還原所有日期印章與備忘筆記
+            </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1.5 rounded-xl transition cursor-pointer"
+            className="text-[#7A4A30] hover:text-[#382015] p-1.5 rounded-xl hover:bg-[#F3E2C3] transition cursor-pointer"
+            aria-label="關閉"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Action Cards */}
-        <div className="space-y-3.5">
-          {/* Export ICS */}
-          <div className="bg-[#FFFBF4] border border-[#E9DAC1] rounded-2xl p-3.5 sm:p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h4 className="font-extrabold text-sm sm:text-base text-[#6F441F] flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-[#E76F51]" />
-                  <span>匯出標準 .ics 行事曆檔案 (推薦)</span>
-                </h4>
-                <p className="text-xs text-gray-600 mt-1">
-                  包含台灣國定假期與你蓋印的個人特殊標記。下載後點擊即可直接加入 iPhone 日曆、Google 日曆或提醒事項中！
-                </p>
-              </div>
-            </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={handleDownloadJson}
+            className="min-h-[42px] bg-[#556B4E] hover:bg-[#44573E] text-[#FFF9EE] text-xs sm:text-sm font-bold py-2 px-3.5 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            <span>下載備份檔 (.json)</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyJson}
+            className="min-h-[42px] bg-[#F6E4C1] hover:bg-[#EED29E] text-[#4A2213] border border-[#C88F4B] text-xs sm:text-sm font-bold py-2 px-3.5 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
+          >
+            {copied ? <Check className="w-4 h-4 text-[#445C3E]" /> : <Copy className="w-4 h-4 text-[#B83B28]" />}
+            <span>{copied ? '已複製代碼' : '複製備份代碼'}</span>
+          </button>
+        </div>
+
+        <div className="pt-3 border-t border-[#E4CBA4] space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[#4A2213]">從備份還原</span>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleFileChange}
+              className="hidden"
+            />
             <button
-              id="exportIcsBtn"
-              onClick={handleExportICS}
-              className="mt-3 w-full bg-[#E76F51] hover:bg-[#D45A3C] active:scale-98 text-white font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="text-xs font-bold text-[#7A3021] hover:text-[#B83B28] underline underline-offset-4 flex items-center gap-1 cursor-pointer"
             >
-              <Download className="w-4 h-4" />
-              <span>立即下載 .ics 行事曆檔案</span>
+              <Upload className="w-3.5 h-3.5" />
+              <span>選擇 JSON 檔案</span>
             </button>
           </div>
-
-          {/* Export / Import JSON Backup */}
-          <div className="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 sm:p-4">
-            <h4 className="font-extrabold text-sm sm:text-base text-gray-800 flex items-center gap-1.5 mb-1">
-              <FileText className="w-4 h-4 text-[#8B5A2B]" />
-              <span>個人標記備份與還原 (JSON 格式)</span>
-            </h4>
-            <p className="text-xs text-gray-500 mb-3">
-              換手機或跨裝置時，可將蓋印的圖示標記備份至本機，並隨時匯入還原。
-            </p>
-
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                id="exportJsonBtn"
-                onClick={handleExportJSON}
-                className="bg-[#6B705C] hover:bg-[#585B4B] active:scale-98 text-white font-bold text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>匯出 JSON 備份</span>
-              </button>
-
-              <button
-                id="importJsonTriggerBtn"
-                onClick={() => fileInputRef.current?.click()}
-                className="bg-[#2D6A4F] hover:bg-[#1B4332] active:scale-98 text-white font-bold text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>匯入 JSON 還原</span>
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-            </div>
-          </div>
-
-          {/* Quick Guide for Phone Integration */}
-          <div className="bg-[#FAF0CA]/50 border border-[#E0A96D] rounded-2xl p-3 text-xs text-[#582F0E]">
-            <div className="font-bold mb-1 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#E76F51]" />
-              <span>手機匯入指引：</span>
-            </div>
-            <ul className="space-y-1 list-disc pl-4 text-[11px] text-gray-700">
-              <li><b>iPhone:</b> 下載 .ics 檔案後點擊開啟，系統會詢問「加入全部行程到行事曆」，點選加入即可。</li>
-              <li><b>Android / Google Calendar:</b> 打開 calendar.google.com 網頁版，至設定 ➔ 匯入與匯出 ➔ 選擇此 .ics 檔案即可全自動同步至手機！</li>
-            </ul>
-          </div>
+          <textarea
+            value={pasteData}
+            onChange={(e) => setPasteData(e.target.value)}
+            rows={4}
+            placeholder="或直接在此貼上先前複製的 JSON 備份代碼..."
+            className="w-full bg-[#FFFDF8] border border-[#CFA268] rounded-xl p-2.5 text-xs font-mono text-[#382015] placeholder:text-[#9A6F50] outline-none focus-visible:ring-2 focus-visible:ring-[#B83B28]/25 resize-none"
+          />
+          <button
+            type="button"
+            disabled={!pasteData.trim()}
+            onClick={() => applyImportedJson(pasteData)}
+            className="w-full min-h-[40px] bg-[#B83B28] hover:bg-[#9B2F1F] disabled:opacity-45 disabled:cursor-not-allowed text-[#FFF9EE] text-xs sm:text-sm font-bold py-2 px-4 rounded-xl transition cursor-pointer"
+          >
+            套用貼上的備份代碼
+          </button>
         </div>
       </div>
     </div>

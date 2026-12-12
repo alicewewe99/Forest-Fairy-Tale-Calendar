@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Folder, PenLine } from 'lucide-react';
 import { Header } from './components/Header';
 import { TodayBar } from './components/TodayBar';
 import { MonthSelector } from './components/MonthSelector';
@@ -11,7 +12,9 @@ import { GithubModal } from './components/GithubModal';
 import { PwaModal } from './components/PwaModal';
 import { SyncModal } from './components/SyncModal';
 import { Toast } from './components/Toast';
-import { getLunarText, getFullLunarInfo } from './data/calendarData';
+import { FolkDivider } from './components/FolkOrnaments';
+import folkHeroBanner from './assets/images/folk_hero_banner_1797052649648.jpg';
+import { getFullLunarInfo } from './data/calendarData';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -21,7 +24,7 @@ interface BeforeInstallPromptEvent extends Event {
 export default function App() {
   const [currentYear, setCurrentYear] = useState<number>(2026);
   const [currentMonth, setCurrentMonth] = useState<number>(0);
-  const [selectedStamp, setSelectedStamp] = useState<string>("⭐");
+  const [selectedStamp, setSelectedStamp] = useState<string>('⭐');
   const [customStamps, setCustomStamps] = useState<Record<string, string[]>>({});
   const [customNotes, setCustomNotes] = useState<Record<string, string>>({});
   const [noteModalDate, setNoteModalDate] = useState<string | null>(null);
@@ -38,7 +41,6 @@ export default function App() {
   // PWA Prompt
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
-  // Show Toast helper
   const showToast = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => {
@@ -46,74 +48,56 @@ export default function App() {
     }, 2500);
   };
 
-  // Initial load: "打開即是當天日期的月份"
   useEffect(() => {
-    // 1. Load stamps & notes from localStorage
     try {
-      const storedStamps = localStorage.getItem("squirrel_cal_stamps");
-      if (storedStamps) {
-        setCustomStamps(JSON.parse(storedStamps));
-      }
+      const storedStamps = localStorage.getItem('squirrel_cal_stamps');
+      if (storedStamps) setCustomStamps(JSON.parse(storedStamps));
     } catch {
-      // ignore
+      // ignore storage access issues
     }
 
     try {
-      const storedNotes = localStorage.getItem("squirrel_cal_notes");
-      if (storedNotes) {
-        setCustomNotes(JSON.parse(storedNotes));
-      }
+      const storedNotes = localStorage.getItem('squirrel_cal_notes');
+      if (storedNotes) setCustomNotes(JSON.parse(storedNotes));
     } catch {
-      // ignore
+      // ignore storage access issues
     }
 
-    // 2. Set to today's month (bounded within 2026-2033)
     const now = new Date();
     const y = now.getFullYear();
     const m = now.getMonth();
-    if (y >= 2026 && y <= 2033) {
-      setCurrentYear(y);
-      setCurrentMonth(m);
-    } else {
-      setCurrentYear(2026);
-      setCurrentMonth(m);
-    }
+    setCurrentYear(y >= 2026 && y <= 2033 ? y : 2026);
+    setCurrentMonth(m);
 
-    // 3. PWA install prompt listener
     const handlePrompt = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
 
     window.addEventListener('beforeinstallprompt', handlePrompt);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handlePrompt);
-    };
+    return () => window.removeEventListener('beforeinstallprompt', handlePrompt);
   }, []);
 
-  // Save stamps to localStorage
   const saveStamps = (newStamps: Record<string, string[]>) => {
     setCustomStamps(newStamps);
     try {
-      localStorage.setItem("squirrel_cal_stamps", JSON.stringify(newStamps));
+      localStorage.setItem('squirrel_cal_stamps', JSON.stringify(newStamps));
     } catch {
-      // storage quota or private browsing
+      // ignore quota error
     }
   };
 
-  // Save notes to localStorage
   const saveNotes = (newNotes: Record<string, string>) => {
     setCustomNotes(newNotes);
     try {
-      localStorage.setItem("squirrel_cal_notes", JSON.stringify(newNotes));
+      localStorage.setItem('squirrel_cal_notes', JSON.stringify(newNotes));
     } catch {
-      // storage quota or private browsing
+      // ignore quota error
     }
   };
 
-  // Handle cell click (stamp toggle, clear, or open note if note mode)
   const handleCellClick = (dateKey: string) => {
-    if (selectedStamp === "NOTE") {
+    if (selectedStamp === 'NOTE') {
       setNoteModalDate(dateKey);
       return;
     }
@@ -121,28 +105,21 @@ export default function App() {
     const updated = { ...customStamps };
     const currentList = updated[dateKey] ? [...updated[dateKey]] : [];
 
-    if (selectedStamp === "CLEAR") {
+    if (selectedStamp === 'CLEAR') {
       delete updated[dateKey];
       saveStamps(updated);
       showToast(`已清除 ${dateKey} 印章`);
       return;
     }
 
-    // If stamp already exists on date, toggle off
     if (currentList.includes(selectedStamp)) {
       const filtered = currentList.filter((s) => s !== selectedStamp);
-      if (filtered.length > 0) {
-        updated[dateKey] = filtered;
-      } else {
-        delete updated[dateKey];
-      }
+      if (filtered.length > 0) updated[dateKey] = filtered;
+      else delete updated[dateKey];
       saveStamps(updated);
       showToast(`已取消 ${dateKey} 的 ${selectedStamp} 印章`);
     } else {
-      // Limit to 3 stamps
-      if (currentList.length >= 3) {
-        currentList.shift();
-      }
+      if (currentList.length >= 3) currentList.shift();
       currentList.push(selectedStamp);
       updated[dateKey] = currentList;
       saveStamps(updated);
@@ -150,10 +127,7 @@ export default function App() {
     }
   };
 
-  // Note actions
-  const handleOpenNote = (dateKey: string) => {
-    setNoteModalDate(dateKey);
-  };
+  const handleOpenNote = (dateKey: string) => setNoteModalDate(dateKey);
 
   const handleSaveNote = (dateKey: string, noteText: string) => {
     const updated = { ...customNotes };
@@ -192,7 +166,6 @@ export default function App() {
     }
   };
 
-  // Month navigation
   const handlePrevMonth = () => {
     if (currentMonth === 0) {
       if (currentYear > 2026) {
@@ -215,48 +188,39 @@ export default function App() {
     }
   };
 
-  // Return to today: "回到今天的按鍵"
   const handleGoToToday = () => {
     const now = new Date();
     const y = now.getFullYear();
     const m = now.getMonth();
-    if (y >= 2026 && y <= 2033) {
-      setCurrentYear(y);
-      setCurrentMonth(m);
-    } else {
-      setCurrentYear(2026);
-      setCurrentMonth(m);
-    }
-    showToast("已為您翻至當前月份 🌰🐼");
+    setCurrentYear(y >= 2026 && y <= 2033 ? y : 2026);
+    setCurrentMonth(m);
+    showToast('已翻至當前月份');
   };
 
-  // Copy today: "格式：年月日農曆日期星期"
   const handleCopyToday = () => {
     const now = new Date();
     const y = now.getFullYear();
     const m = now.getMonth();
     const d = now.getDate();
-    const weekDays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+    const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
     const w = weekDays[now.getDay()];
     const lunarInfo = getFullLunarInfo(y, m, d);
 
     const str = `${y}年${m + 1}月${d}日 農曆${lunarInfo.monthName}${lunarInfo.dayName}${lunarInfo.jieQi ? ` (${lunarInfo.jieQi})` : ''} ${w}`;
     navigator.clipboard.writeText(str);
-    showToast(`已成功複製今日：${str}`);
+    showToast(`已複製今日：${str}`);
   };
 
-  // In-app PWA install trigger
   const handleInstallApp = async () => {
     if (!installPrompt) return;
     await installPrompt.prompt();
     const { outcome } = await installPrompt.userChoice;
     if (outcome === 'accepted') {
-      showToast("感謝安裝花栗鼠與貓熊童話月曆！");
+      showToast('感謝安裝花栗鼠與貓熊童話月曆！');
       setInstallPrompt(null);
     }
   };
 
-  // Count monthly and total notes
   const currentMonthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
   const notesCountThisMonth = (Object.entries(customNotes) as [string, string][]).filter(
     ([k, v]) => k.startsWith(currentMonthPrefix) && typeof v === 'string' && v.trim().length > 0
@@ -269,8 +233,8 @@ export default function App() {
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF6F0] text-[#4A3525]">
-      {/* Top Header */}
+    <div className="min-h-screen flex flex-col text-[#382015]">
+      {/* Compact Sticky Header */}
       <Header
         onOpenGithub={() => setIsGithubOpen(true)}
         onOpenPwa={() => setIsPwaOpen(true)}
@@ -281,15 +245,24 @@ export default function App() {
         onInstallApp={handleInstallApp}
       />
 
-      {/* Main Container */}
-      <main className="max-w-4xl w-full mx-auto p-2.5 sm:p-4 flex-grow flex flex-col space-y-3 sm:space-y-4">
-        {/* Today Preview & One-click copy Bar */}
-        <TodayBar
-          onCopyToday={handleCopyToday}
-          onGoToToday={handleGoToToday}
-        />
+      {/* Main Open Almanac Container */}
+      <main className="max-w-5xl w-full mx-auto px-2.5 py-3 sm:px-5 sm:py-5 flex-grow flex flex-col space-y-3.5 sm:space-y-4">
+        {/* Folk Pattern Gouache Tale Illustrated Storybook Banner */}
+        <figure className="folk-paper-card rounded-3xl overflow-hidden p-1.5 sm:p-2">
+          <div className="w-full h-36 sm:h-52 md:h-60 rounded-2xl overflow-hidden bg-[#F3E2C3]">
+            <img
+              src={folkHeroBanner}
+              alt="花栗鼠與貓熊在暖紅罌粟、赭黃萬壽菊與橡果花叢中伴著小月曆共享熱茶的民俗水粉童話插畫"
+              className="w-full h-full object-cover object-[50%_54%]"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+        </figure>
 
-        {/* Month Selector Bar (Big touch-friendly buttons, Year/Month/Prev/Next on same row) */}
+        {/* Today Preview & Copy / Jump Bar */}
+        <TodayBar onCopyToday={handleCopyToday} onGoToToday={handleGoToToday} />
+
+        {/* Month Selector */}
         <MonthSelector
           currentYear={currentYear}
           currentMonth={currentMonth}
@@ -299,7 +272,7 @@ export default function App() {
           onNextMonth={handleNextMonth}
         />
 
-        {/* Calendar Grid (Strict fixed 42 cells size & pink holiday markers & 📝 note icons) */}
+        {/* Invariant 42-Cell Calendar Grid */}
         <CalendarGrid
           currentYear={currentYear}
           currentMonth={currentMonth}
@@ -311,7 +284,7 @@ export default function App() {
           onOpenNotesFolder={() => setIsNotesFolderOpen(true)}
         />
 
-        {/* Quick Stamp Marker Bar (Moved below calendar, 2-row layout) */}
+        {/* 2-Row Stamp Selector below calendar (Clear button at the very front) */}
         <StampSelector
           selectedStamp={selectedStamp}
           onSelectStamp={setSelectedStamp}
@@ -319,28 +292,28 @@ export default function App() {
           notesCount={totalNotesCount}
         />
 
-        {/* Notes Folder Link Bar (Notes unified in folder instead of expanded list) */}
-        <div className="bg-[#FFFDF9] border border-[#E9DAC1] hover:border-[#D4A373] rounded-2xl px-3 sm:px-4 py-2 sm:py-2.5 shadow-xs flex items-center justify-between gap-2 transition">
+        {/* Unified Notes Folder Entry Bar */}
+        <div className="folk-paper-card rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
           <button
             type="button"
             id="mainNotesFolderLinkBtn"
             onClick={() => setIsNotesFolderOpen(true)}
-            className="flex items-center gap-2 sm:gap-2.5 text-left group cursor-pointer"
+            className="flex items-center gap-3 text-left group cursor-pointer min-w-0"
           >
-            <div className="w-8 h-8 rounded-xl bg-[#FAF0CA] border border-[#E0A96D] flex items-center justify-center text-lg group-hover:scale-105 transition-transform shadow-2xs">
-              📁
+            <div className="w-10 h-10 rounded-xl bg-[#F6E4C1] border border-[#C98E4B] flex items-center justify-center shrink-0 group-hover:bg-[#EED29E] transition-colors">
+              <Folder className="w-5 h-5 text-[#B83B28]" />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                <span className="font-extrabold text-xs sm:text-sm text-[#582F0E] group-hover:text-[#E76F51] transition-colors">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-folk-display font-bold text-sm sm:text-base text-[#3E1F12] group-hover:text-[#B83B28] transition-colors">
                   備忘筆記資料夾
                 </span>
-                <span className="text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full bg-[#FAF0CA] text-[#856404] font-bold border border-[#FFEBAA]">
-                  本月 {notesCountThisMonth} 則 • 累計 {totalNotesCount} 則
+                <span className="text-xs text-[#7D4930] tabular-nums">
+                  · 本月 {notesCountThisMonth} 則 · 累計 {totalNotesCount} 則
                 </span>
               </div>
-              <p className="text-[11px] text-[#9C6644] hidden sm:block">
-                所有日期備忘、公事與看診筆記統一收納於此資料夾，點擊即可開啟瀏覽與搜尋
+              <p className="text-xs text-[#7A4E36] hidden sm:block truncate">
+                所有日期備忘、公事與看診筆記統一收納於此，點擊即可瀏覽與搜尋
               </p>
             </div>
           </button>
@@ -349,31 +322,34 @@ export default function App() {
             type="button"
             id="mainWriteTodayNoteLinkBtn"
             onClick={() => handleOpenNote(todayKey)}
-            className="text-xs px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#FAF0CA] hover:bg-[#F4D35E] text-[#6F441F] font-bold border border-[#E0A96D] flex items-center gap-1 shadow-2xs transition active:scale-95 cursor-pointer whitespace-nowrap flex-shrink-0"
+            className="min-h-[40px] text-xs sm:text-sm px-3.5 py-1.5 rounded-xl bg-[#F6E4C1] hover:bg-[#EED29E] text-[#4A2213] font-bold border border-[#C88F4B] flex items-center gap-1.5 transition active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
           >
-            <span>📝 寫今日筆記</span>
+            <PenLine className="w-3.5 h-3.5 text-[#B83B28]" />
+            <span>寫今日筆記</span>
           </button>
         </div>
 
-        {/* 7 Great Oracle Sanctuaries */}
+        <FolkDivider className="py-1.5" />
+
+        {/* 8 Oracle Card Systems */}
         <OracleSection />
       </main>
 
-      {/* Footer */}
-      <footer className="text-center py-4 text-xs text-[#9C6644] border-t border-[#E6CCB2] mt-6 bg-[#F5EBE0]">
-        <p className="font-bold">🐿️🐼 花栗鼠與貓熊童話月曆 • 2026~2033年童話行事曆</p>
-        <p className="text-[11px] text-[#B08968] mt-0.5">
-          休假日粉紅底紅字標記 • 國定假期參照行政院人事行政總處最新標準 • 祝福您天天平安祥和
-        </p>
+      {/* Quiet Storybook Footer */}
+      <footer className="mt-8 border-t border-[#CFA268] bg-[#EFE0C6]/85 backdrop-blur-2xs py-5 px-4 text-center text-xs text-[#6B4028]">
+        <div className="max-w-md mx-auto space-y-1.5">
+          <FolkDivider />
+          <p className="font-folk-display font-bold text-sm text-[#4A2213] pt-1">
+            花栗鼠與貓熊童話月曆 · 2026–2033
+          </p>
+          <p className="text-[11px] text-[#7D4E34]">
+            休假日粉紅底紅字標記 · 國定假期參照行政院人事行政總處最新標準 · 願您日日平安暖心
+          </p>
+        </div>
       </footer>
 
       {/* Modals */}
-      <GithubModal
-        isOpen={isGithubOpen}
-        onClose={() => setIsGithubOpen(false)}
-        onShowToast={showToast}
-      />
-
+      <GithubModal isOpen={isGithubOpen} onClose={() => setIsGithubOpen(false)} onShowToast={showToast} />
       <PwaModal
         isOpen={isPwaOpen}
         onClose={() => setIsPwaOpen(false)}
@@ -381,7 +357,6 @@ export default function App() {
         isInstallable={!!installPrompt}
         onInstallApp={handleInstallApp}
       />
-
       <SyncModal
         isOpen={isSyncOpen}
         onClose={() => setIsSyncOpen(false)}
@@ -391,20 +366,16 @@ export default function App() {
         onImportNotes={saveNotes}
         onShowToast={showToast}
       />
-
-      {/* Date Note Modal */}
       <NoteModal
         isOpen={noteModalDate !== null}
         onClose={() => setNoteModalDate(null)}
         dateKey={noteModalDate}
-        initialNote={noteModalDate ? customNotes[noteModalDate] || "" : ""}
+        initialNote={noteModalDate ? customNotes[noteModalDate] || '' : ''}
         onSaveNote={handleSaveNote}
         onDeleteNote={handleDeleteNote}
         stamps={noteModalDate ? customStamps[noteModalDate] || [] : []}
         onToggleStamp={handleToggleStampForDate}
       />
-
-      {/* Notes Folder Modal */}
       <NotesFolderModal
         isOpen={isNotesFolderOpen}
         onClose={() => setIsNotesFolderOpen(false)}
@@ -414,8 +385,6 @@ export default function App() {
         customStamps={customStamps}
         onOpenNote={handleOpenNote}
       />
-
-      {/* Floating Toast Notification */}
       <Toast message={toastMsg} />
     </div>
   );

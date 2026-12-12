@@ -1,81 +1,84 @@
 export interface HolidayInfo {
   name: string;
-  isOff: boolean;
-  label: string;
-  isNationalHoliday?: boolean;
-  isCompensatoryOff?: boolean;
+  isNationalHoliday: boolean;
+  isMakeUpWorkday?: boolean;
 }
 
-export interface DayData {
-  year: number;
-  month: number; // 0-11
-  date: number;
-  dateKey: string; // YYYY-MM-DD
-  isCurrentMonth: boolean;
-  dayOfWeek: number; // 0 (Sun) - 6 (Sat)
-  isWeekend: boolean;
-  holiday: HolidayInfo | null;
-  isOff: boolean;
-  lunarText: string;
-  isToday: boolean;
-  stamps: string[];
+export interface FullLunarInfo {
+  monthName: string;
+  dayName: string;
+  isLeap: boolean;
+  jieQi: string;
+  lunarFestival: string;
+  solarFestival: string;
+  ganZhiYear: string;
+  zodiac: string;
 }
 
 export interface RainbowCard {
-  chakra: string;
+  id: string;
   colorName: string;
-  significance: string;
-  imbalance: string;
+  chakra: string;
   gradient: string;
+  meaning: string;
+  imbalance: string;
   quotes: string[];
 }
 
 export interface TempleLot {
-  no: string;
-  gua: string;
-  poem: string;
-  exp: string;
-  career?: string;
-  marriage?: string;
-  wealth?: string;
+  id: number;
+  title: string;
+  ganZhi: string;
+  level: string;
+  story: string;
+  poem: string[];
+  meaning: string;
+  love: string;
+  career: string;
+  health: string;
+  advice: string;
 }
 
 export interface AngelCard {
-  zh: string;
-  en: string;
-  msg: string;
-  guide: string;
+  id: number;
+  title: string;
+  enTitle: string;
+  keywords: string;
+  message: string;
+  advice: string;
 }
 
 export interface GoodGodCard {
+  id: number;
+  deity: string;
   title: string;
-  god: string;
-  archetype: string;
   blessing: string;
-  poem: string;
-  guidance: string;
-  color: string;
+  message: string;
+  luckyTip: string;
 }
 
 export interface MoonOracleCard {
-  title: string;
-  category: 'phase' | 'new_moon' | 'full_moon' | 'special';
-  categoryLabel: string;
-  phaseName: string;
-  affirmation: string;
-  wisdom: string;
-  action: string;
+  id: number;
+  phase: string;
+  enPhase: string;
+  symbol: string;
+  message: string;
+  guidance: string;
+  timing: string;
 }
 
 export interface LoveBookAnswer {
-  quote: string;
-  meaning: string;
-  actionAdvice: string;
+  id: number;
+  answer: string;
+  subtext: string;
+  action: string;
 }
 
 export interface YesNoOracle {
-  ans: string;
+  id: number;
   verdict: 'YES' | 'NO' | 'WAIT' | 'MAYBE';
+  label: string;
+  color: string;
   desc: string;
   advice: string;
 }
@@ -106,4 +109,3 @@ export interface LoveStoryCard {
   insight: string;
   advice: string;
 }
-

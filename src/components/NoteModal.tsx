@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { X, Save, Trash2, Calendar, FileText, Sparkles, Tag } from 'lucide-react';
+import { X, Save, Trash2 } from 'lucide-react';
 import { getFullLunarInfo, getHolidayInfo, getLunarText } from '../data/calendarData';
 
 interface NoteModalProps {
   isOpen: boolean;
   onClose: () => void;
-  dateKey: string | null; // "YYYY-MM-DD"
+  dateKey: string | null;
   initialNote: string;
   onSaveNote: (dateKey: string, noteText: string) => void;
   onDeleteNote: (dateKey: string) => void;
@@ -19,7 +19,7 @@ const QUICK_TAGS = [
   { label: '🎂 聚餐慶生', text: '【聚餐慶生】' },
   { label: '✈️ 旅遊出發', text: '【旅遊出發】' },
   { label: '⚠️ 重要待辦', text: '【重要待辦】' },
-  { label: '💊 體檢用藥', text: '【健康提醒】' },
+  { label: '💊 健康提醒', text: '【健康提醒】' },
 ];
 
 export const NoteModal: React.FC<NoteModalProps> = ({
@@ -70,69 +70,55 @@ export const NoteModal: React.FC<NoteModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-50 bg-[#2A140C]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-[#FFFDF9] rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl border-2 border-[#D4A373] text-[#2D241E] max-h-[92vh] overflow-y-auto"
+        className="folk-paper-card rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl text-[#382015] max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between border-b border-[#E9DAC1] pb-3 mb-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-[#FAF0CA] border border-[#E0A96D] flex items-center justify-center text-2xl shadow-xs">
-              📝
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-extrabold text-base sm:text-lg text-[#582F0E] leading-tight">
-                  {y}年{m + 1}月{d}日 {weekDayName}
-                </h3>
-                {isOff && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-[#F8BBD0] text-[#C2185B] border border-[#F48FB1]">
-                    {holiday?.name || '休假日'}
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-[#7F5539] mt-0.5">
-                農曆 {lunarInfo.monthName}{lunarInfo.dayName}
-                {lunarInfo.jieQi ? ` • 【${lunarInfo.jieQi}】` : ''}
-                {cellSubtext && cellSubtext !== lunarInfo.dayName && cellSubtext !== lunarInfo.jieQi ? ` • ${cellSubtext}` : ''}
-              </p>
-            </div>
+        <div className="flex items-start justify-between border-b border-[#E4CBA4] pb-3 mb-3.5">
+          <div>
+            <h3 className="font-folk-display font-bold text-base sm:text-lg text-[#4A1E14] tabular-nums">
+              {y}年{m + 1}月{d}日 {weekDayName}
+            </h3>
+            <p className="text-xs text-[#7A4A30] mt-0.5">
+              農曆 {lunarInfo.monthName}{lunarInfo.dayName}
+              {lunarInfo.jieQi ? ` · ${lunarInfo.jieQi}` : ''}
+              {isOff ? ` · ${holiday?.name || '休假日'}` : ''}
+              {cellSubtext && cellSubtext !== lunarInfo.dayName && cellSubtext !== lunarInfo.jieQi && cellSubtext !== holiday?.name
+                ? ` · ${cellSubtext}`
+                : ''}
+            </p>
           </div>
           <button
             id="closeNoteModalBtn"
+            type="button"
             onClick={onClose}
-            className="text-[#9C6644] hover:text-[#582F0E] p-1.5 rounded-xl hover:bg-[#FAF0CA]/50 transition cursor-pointer"
+            className="text-[#7A4A30] hover:text-[#382015] p-1.5 rounded-xl hover:bg-[#F3E2C3] transition cursor-pointer"
+            aria-label="關閉"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Existing Stamps Display & Quick Stamping */}
-        <div className="mb-3.5 bg-[#FAF6F0] p-2.5 rounded-xl border border-[#E9DAC1] flex items-center justify-between gap-2 flex-wrap text-xs">
-          <div className="flex items-center gap-1.5 text-[#6F441F] font-bold">
-            <Sparkles className="w-3.5 h-3.5 text-[#E76F51]" />
-            <span>此日印章：</span>
-            {stamps && stamps.length > 0 ? (
-              <span className="text-sm tracking-wider">{stamps.join(' ')}</span>
-            ) : (
-              <span className="text-[#9C6644] font-normal">尚無印章</span>
-            )}
+        {/* Quick stamp toggles */}
+        <div className="mb-3.5 bg-[#F7E8CC] px-3 py-2 rounded-xl border border-[#D8B074] flex items-center justify-between gap-2 flex-wrap text-xs">
+          <div className="text-[#4A2213] font-bold">
+            此日印章：{stamps.length > 0 ? <span className="tracking-wider">{stamps.join(' ')}</span> : <span className="font-normal text-[#7D4F35]">尚無</span>}
           </div>
           {onToggleStamp && (
             <div className="flex items-center gap-1">
-              <span className="text-[11px] text-[#8C5E35]">快速印章:</span>
+              <span className="text-[11px] text-[#7A4A30] mr-0.5">快速蓋印</span>
               {['💼', '💉', '⭐', '🎈'].map((emoji) => (
                 <button
                   key={emoji}
                   type="button"
                   onClick={() => onToggleStamp(dateKey, emoji)}
-                  className={`px-1.5 py-0.5 rounded text-xs border transition cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg text-xs border transition cursor-pointer ${
                     stamps.includes(emoji)
-                      ? 'bg-[#E76F51] text-white border-[#B23B1E]'
-                      : 'bg-white border-[#D4A373] hover:bg-[#FAF0CA]'
+                      ? 'bg-[#B83B28] text-[#FFF9EE] border-[#7E2416]'
+                      : 'bg-[#FFFDF8] border-[#CFA268] hover:bg-[#F3E2C3]'
                   }`}
                   title={`切換 ${emoji} 印章`}
                 >
@@ -144,18 +130,15 @@ export const NoteModal: React.FC<NoteModalProps> = ({
         </div>
 
         {/* Quick Tag Templates */}
-        <div className="mb-2">
-          <div className="flex items-center gap-1 text-xs text-[#7F5539] font-bold mb-1.5">
-            <Tag className="w-3.5 h-3.5 text-[#D4A373]" />
-            <span>快捷標籤範本：</span>
-          </div>
+        <div className="mb-3">
+          <div className="text-xs text-[#6B4028] font-bold mb-1.5">快捷分類</div>
           <div className="flex items-center gap-1.5 flex-wrap">
             {QUICK_TAGS.map((t, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => handleAddTag(t.text)}
-                className="text-xs px-2.5 py-1 rounded-lg bg-white border border-[#D4A373] text-[#582F0E] hover:bg-[#FAF0CA] transition cursor-pointer font-medium shadow-2xs active:scale-95"
+                className="text-xs px-2.5 py-1 rounded-lg bg-[#FFFDF8] border border-[#CFA268] text-[#4A2213] hover:bg-[#F6E4C1] transition cursor-pointer font-medium active:scale-95"
               >
                 {t.label}
               </button>
@@ -164,47 +147,46 @@ export const NoteModal: React.FC<NoteModalProps> = ({
         </div>
 
         {/* Textarea */}
-        <div className="mt-2.5">
-          <label className="block text-xs font-bold text-[#6F441F] mb-1 flex items-center justify-between">
-            <span className="flex items-center gap-1">
-              <FileText className="w-3.5 h-3.5 text-[#E76F51]" />
-              <span>筆記內容（儲存後日曆將自動以 📝 標示）：</span>
-            </span>
-            <span className="text-[11px] text-[#9C6644]">{noteText.length} 字</span>
+        <div>
+          <label
+            htmlFor="noteContentTextarea"
+            className="text-xs font-bold text-[#5A2D19] mb-1.5 flex items-center justify-between"
+          >
+            <span>筆記內容（儲存後日曆會顯示 📝）</span>
+            <span className="text-[11px] font-normal text-[#7D4F35] tabular-nums">{noteText.length} 字</span>
           </label>
           <textarea
             id="noteContentTextarea"
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             rows={5}
-            placeholder="請輸入此日的重要待辦事項、出差地點、醫院看診、疫苗提醒、聚會或心情小記..."
-            className="w-full bg-white border-2 border-[#D4A373] focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/20 rounded-2xl p-3 text-sm text-[#2D241E] placeholder:text-[#9C6644]/60 outline-none transition resize-none leading-relaxed"
+            placeholder="輸入此日的重要待辦、出差行程、看診或生活小記..."
+            className="w-full bg-[#FFFDF8] border border-[#C88F4B] focus:border-[#B83B28] focus-visible:ring-2 focus-visible:ring-[#B83B28]/20 rounded-2xl p-3 text-sm text-[#382015] placeholder:text-[#9A6F50] outline-none transition resize-none leading-relaxed"
             autoFocus
           />
         </div>
 
-        {/* Action Buttons */}
-        <div className="mt-4 pt-3 border-t border-[#E9DAC1] flex items-center justify-between gap-2">
+        {/* Actions */}
+        <div className="mt-4 pt-3 border-t border-[#E4CBA4] flex items-center justify-between gap-2">
           <div>
             {initialNote && (
               <button
                 id="deleteNoteBtn"
                 type="button"
                 onClick={handleDelete}
-                className="px-3 py-2 rounded-xl text-xs font-bold text-[#C2185B] bg-[#FDE2E4]/60 hover:bg-[#FDE2E4] border border-[#F48FB1] transition flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold text-[#9E1B32] bg-[#FAD4D8]/70 hover:bg-[#FAD4D8] border border-[#E295A0] transition flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>刪除筆記</span>
+                <span>刪除</span>
               </button>
             )}
           </div>
-
           <div className="flex items-center gap-2">
             <button
               id="cancelNoteBtn"
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold text-[#6F441F] bg-[#FAF6F0] hover:bg-[#E9DAC1] border border-[#D4A373] transition cursor-pointer"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#4A2213] bg-[#F3E2C3] hover:bg-[#E7CE9F] border border-[#CFA268] transition cursor-pointer"
             >
               取消
             </button>
@@ -212,10 +194,10 @@ export const NoteModal: React.FC<NoteModalProps> = ({
               id="saveNoteBtn"
               type="button"
               onClick={handleSave}
-              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-[#E76F51] hover:bg-[#D45A3C] active:scale-95 shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-[#FFF9EE] bg-[#B83B28] hover:bg-[#9B2F1F] active:scale-95 transition flex items-center gap-1.5 cursor-pointer"
             >
               <Save className="w-4 h-4" />
-              <span>儲存筆記 📝</span>
+              <span>儲存筆記</span>
             </button>
           </div>
         </div>

@@ -1,222 +1,168 @@
 import { Solar } from 'lunar-javascript';
-import { HolidayInfo } from '../types';
-import { HOLIDAY_MAP_2026, HOLIDAY_MAP_2027, HOLIDAY_MAP_2028 } from './holidays2026_2028';
+import { FullLunarInfo, HolidayInfo } from '../types';
+import { FIXED_TAIWAN_HOLIDAYS } from './holidays2026_2033';
 
-// Date key helper YYYY-MM-DD
-export function formatDateKey(year: number, month: number, day: number): string {
-  const m = String(month + 1).padStart(2, "0");
-  const d = String(day).padStart(2, "0");
-  return `${year}-${m}-${d}`;
-}
-
-// Convert simplified/engine lunar month text to traditional calendar format
-export function formatLunarMonthName(mStr: string): string {
-  let res = mStr.replace("腊", "臘").replace("闰", "閏");
-  if (res === "冬") return "十一月";
-  if (res === "臘") return "臘月";
-  if (res === "正") return "正月";
-  if (!res.endsWith("月")) return res + "月";
-  return res;
-}
-
-// Fixed Western & Memorial days
-export const MEMORIAL_DAYS: Record<string, string> = {
-  "02-14": "西洋情人節",
-  "03-08": "婦女節",
-  "03-14": "白色情人節",
-  "03-29": "青年節",
-  "04-01": "愚人節",
-  "08-08": "父親節",
-  "09-03": "軍人節",
-  "10-31": "萬聖節",
-  "12-25": "行憲紀念日",
+const S2T_MAP: Record<string, string> = {
+  闰: '閏',
+  惊: '驚',
+  蛰: '蟄',
+  谷: '穀',
+  种: '種',
+  处: '處',
+  腊: '臘',
+  龙: '龍',
+  马: '馬',
+  鸡: '雞',
+  猪: '豬',
+  节: '節',
+  夕: '夕',
+  端: '端',
+  阳: '陽',
+  重: '重',
+  元: '元',
+  宵: '宵',
+  岁: '歲',
+  实: '實',
+  万: '萬',
+  圣: '聖',
+  诞: '誕',
 };
 
-// Dynamic holidays: Mother's Day, Thanksgiving, Black Friday
-export function getDynamicHoliday(y: number, m: number, d: number): string | null {
-  // Mother's Day: 2nd Sunday in May (m === 4)
-  if (m === 4) {
-    const firstDay = new Date(y, 4, 1).getDay();
-    const firstSunday = (7 - firstDay) % 7 + 1;
-    const secondSunday = firstSunday + 7;
-    if (d === secondSunday) return "母親節";
-  }
-
-  // Thanksgiving: 4th Thursday in November (m === 10)
-  if (m === 10) {
-    const firstDay = new Date(y, 10, 1).getDay();
-    const firstThursday = (4 - firstDay + 7) % 7 + 1;
-    const fourthThursday = firstThursday + 21;
-    if (d === fourthThursday) return "感恩節";
-    if (d === fourthThursday + 1) return "黑色星期五";
-  }
-
-  return null;
+function toTraditional(text: string): string {
+  if (!text) return '';
+  return text
+    .split('')
+    .map((ch) => S2T_MAP[ch] ?? ch)
+    .join('');
 }
 
-// Special combination labels observed in the uploaded official calendar images
-const SPECIAL_IMAGE_LABELS: Record<string, string> = {
-  "2026-10-10": "九月/國慶日",
-  "2026-12-25": "聖誕節/行憲日",
-  "2028-04-04": "清明/兒童節",
-  "2028-07-22": "六月/大暑",
-  "2028-09-03": "中元節/軍人節",
-  "2028-12-25": "聖誕節/行憲日",
-};
+export function formatDateKey(year: number, monthIndex: number, day: number): string {
+  return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
 
-// Query holiday and day-off status for any given date (2026~2033)
-export function getHolidayInfo(y: number, m: number, d: number, dayOfWeek: number): {
-  holiday: HolidayInfo | null;
-  isOff: boolean;
-} {
-  const key = formatDateKey(y, m, d);
-  const mmdd = `${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+export function getFullLunarInfo(year: number, monthIndex: number, day: number): FullLunarInfo {
+  const solar = Solar.fromYmd(year, monthIndex + 1, day);
+  const lunar = solar.getLunar();
+  const nextLunar = Solar.fromYmd(year, monthIndex + 1, day).next(1).getLunar();
 
-  let holiday: HolidayInfo | null = null;
+  const rawMonth = lunar.getMonth();
+  const isLeap = rawMonth < 0;
+  const absMonth = Math.abs(rawMonth);
+  const monthNames = ['', '正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '臘月'];
+  const monthName = `${isLeap ? '閏' : ''}${monthNames[absMonth] || `${toTraditional(lunar.getMonthInChinese())}月`}`;
+  const dayName = toTraditional(lunar.getDayInChinese());
+  const jieQi = toTraditional(lunar.getJieQi());
 
-  // 1. Exact 2026, 2027, 2028 government calendar definitions
-  if (y === 2026 && HOLIDAY_MAP_2026[key]) {
-    holiday = HOLIDAY_MAP_2026[key];
-  } else if (y === 2027 && HOLIDAY_MAP_2027[key]) {
-    holiday = HOLIDAY_MAP_2027[key];
-  } else if (y === 2028 && HOLIDAY_MAP_2028[key]) {
-    holiday = HOLIDAY_MAP_2028[key];
-  } else if (y >= 2029) {
-    // 2. Algorithmic fallback for 2029-2033 based on statutory Taiwan holidays
-    if (mmdd === "01-01") {
-      holiday = { name: "中華民國開國紀念日(元旦)", isOff: true, label: "元旦", isNationalHoliday: true };
-    } else if (mmdd === "02-28") {
-      holiday = { name: "和平紀念日(228)", isOff: true, label: "和平紀念日", isNationalHoliday: true };
-    } else if (mmdd === "04-04") {
-      holiday = { name: "兒童節", isOff: true, label: "兒童節", isNationalHoliday: true };
-    } else if (mmdd === "04-05") {
-      holiday = { name: "清明節", isOff: true, label: "清明節", isNationalHoliday: true };
-    } else if (mmdd === "05-01") {
-      holiday = { name: "勞動節", isOff: true, label: "勞動節", isNationalHoliday: true };
-    } else if (mmdd === "09-28") {
-      holiday = { name: "孔子誕辰紀念日(教師節)", isOff: true, label: "教師節", isNationalHoliday: true };
-    } else if (mmdd === "10-10") {
-      holiday = { name: "國慶日", isOff: true, label: "國慶日", isNationalHoliday: true };
-    } else if (mmdd === "10-25") {
-      holiday = { name: "臺灣光復節", isOff: true, label: "光復節", isNationalHoliday: true };
-    } else if (mmdd === "12-25") {
-      holiday = { name: "行憲紀念日", isOff: true, label: "行憲紀念日", isNationalHoliday: true };
-    } else {
-      // Check Lunar holidays (Spring Festival, Dragon Boat, Mid-Autumn)
-      const solar = Solar.fromYmd(y, m + 1, d);
-      const lunar = solar.getLunar();
-      const lm = lunar.getMonth();
-      const ld = lunar.getDay();
-
-      if (lm === 1 && ld >= 1 && ld <= 5) {
-        const names = ["春節初一", "春節初二", "春節初三", "春節初四", "春節初五"];
-        holiday = { name: names[ld - 1], isOff: true, label: names[ld - 1], isNationalHoliday: true };
-      } else if (lm === 12 && (ld === 30 || (ld === 29 && lunar.getDaysInMonth() === 29))) {
-        holiday = { name: "農曆除夕", isOff: true, label: "除夕", isNationalHoliday: true };
-      } else if (lm === 5 && ld === 5) {
-        holiday = { name: "端午節", isOff: true, label: "端午節", isNationalHoliday: true };
-      } else if (lm === 8 && ld === 15) {
-        holiday = { name: "中秋節", isOff: true, label: "中秋節", isNationalHoliday: true };
-      }
+  let lunarFestival = '';
+  const lDay = lunar.getDay();
+  if (!isLeap) {
+    if (nextLunar.getMonth() === 1 && nextLunar.getDay() === 1) {
+      lunarFestival = '除夕';
+    } else if (absMonth === 1 && lDay === 1) {
+      lunarFestival = '春節';
+    } else if (absMonth === 1 && lDay === 2) {
+      lunarFestival = '初二回娘家';
+    } else if (absMonth === 1 && lDay === 15) {
+      lunarFestival = '元宵節';
+    } else if (absMonth === 5 && lDay === 5) {
+      lunarFestival = '端午節';
+    } else if (absMonth === 7 && lDay === 7) {
+      lunarFestival = '七夕';
+    } else if (absMonth === 7 && lDay === 15) {
+      lunarFestival = '中元節';
+    } else if (absMonth === 8 && lDay === 15) {
+      lunarFestival = '中秋節';
+    } else if (absMonth === 9 && lDay === 9) {
+      lunarFestival = '重陽節';
+    } else if (absMonth === 12 && lDay === 8) {
+      lunarFestival = '臘八節';
     }
   }
 
-  // Check memorial / western / dynamic holidays for labeling
-  if (!holiday) {
-    if (MEMORIAL_DAYS[mmdd]) {
-      holiday = { name: MEMORIAL_DAYS[mmdd], isOff: false, label: MEMORIAL_DAYS[mmdd] };
-    } else {
-      const dynamic = getDynamicHoliday(y, m, d);
-      if (dynamic) {
-        holiday = { name: dynamic, isOff: false, label: dynamic };
-      }
-    }
-  }
-
-  // Weekends are off (pink), unless explicitly designated as workday
-  const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
-  const isOff = holiday ? (holiday.isOff || isWeekend) : isWeekend;
-
-  return { holiday, isOff };
-}
-
-// Subtext rendered on the calendar cell (Lunar day, Solar term, or Festival name)
-export function getLunarText(y: number, m: number, d: number): string {
-  const key = formatDateKey(y, m, d);
-
-  // 1. Check special combined image labels
-  if (SPECIAL_IMAGE_LABELS[key]) {
-    return SPECIAL_IMAGE_LABELS[key];
-  }
-
-  // 2. Check 2026~2028 predefined holiday definitions
-  let holiday: HolidayInfo | null = null;
-  if (y === 2026) holiday = HOLIDAY_MAP_2026[key];
-  else if (y === 2027) holiday = HOLIDAY_MAP_2027[key];
-  else if (y === 2028) holiday = HOLIDAY_MAP_2028[key];
-
-  // If it's an official holiday with a dedicated festival label (not a compensatory off)
-  if (holiday && !holiday.isCompensatoryOff) {
-    return holiday.label;
-  }
-
-  // 3. Astronomical lunar calculation via lunar-javascript
-  const solar = Solar.fromYmd(y, m + 1, d);
-  const lunar = solar.getLunar();
-
-  // Check 24 solar terms (24節氣)
-  const jieQi = lunar.getJieQi();
-  if (jieQi) {
-    return jieQi;
-  }
-
-  // Check lunar festivals
-  const lm = lunar.getMonth();
-  const ld = lunar.getDay();
-  if (lm === 1 && ld === 15) return "元宵節";
-  if (lm === 7 && ld === 7) return "七夕情人節";
-  if (lm === 7 && ld === 15) return "中元節";
-  if (lm === 9 && ld === 9) return "重陽節";
-
-  // Check memorial or dynamic holidays
-  const mmdd = `${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-  if (MEMORIAL_DAYS[mmdd]) {
-    return MEMORIAL_DAYS[mmdd];
-  }
-  const dynamic = getDynamicHoliday(y, m, d);
-  if (dynamic) {
-    return dynamic;
-  }
-
-  // First day of month shows month name (e.g. 臘月, 正月, 二月, 閏五月)
-  const dayInChinese = lunar.getDayInChinese();
-  if (dayInChinese === "初一") {
-    return formatLunarMonthName(lunar.getMonthInChinese());
-  }
-
-  // Standard lunar day
-  return dayInChinese;
-}
-
-// Full detailed lunar information for display or copy
-export function getFullLunarInfo(y: number, m: number, d: number) {
-  const solar = Solar.fromYmd(y, m + 1, d);
-  const lunar = solar.getLunar();
-  const jieQi = lunar.getJieQi();
-
-  const yearGanZhi = lunar.getYearInGanZhi();
-  const shengXiao = lunar.getYearShengXiao();
-  const monthName = formatLunarMonthName(lunar.getMonthInChinese());
-  const dayName = lunar.getDayInChinese();
-
-  const formattedStr = `${yearGanZhi}年 (${shengXiao}年) ${monthName}${dayName}${jieQi ? ` • 【${jieQi}】` : ''}`;
+  let solarFestival = '';
+  const mmdd = `${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  if (mmdd === '01-01') solarFestival = '元旦';
+  else if (mmdd === '02-14') solarFestival = '情人節';
+  else if (mmdd === '02-28') solarFestival = '和平紀念日';
+  else if (mmdd === '04-04') solarFestival = '兒童節';
+  else if (mmdd === '05-01') solarFestival = '勞動節';
+  else if (mmdd === '08-08') solarFestival = '父親節';
+  else if (mmdd === '09-28') solarFestival = '教師節';
+  else if (mmdd === '10-10') solarFestival = '國慶日';
+  else if (mmdd === '10-25') solarFestival = '光復紀念日';
+  else if (mmdd === '12-25') solarFestival = '行憲紀念日';
 
   return {
-    yearGanZhi,
-    shengXiao,
     monthName,
     dayName,
+    isLeap,
     jieQi,
-    formattedStr,
+    lunarFestival,
+    solarFestival,
+    ganZhiYear: toTraditional(lunar.getYearInGanZhi()),
+    zodiac: toTraditional(lunar.getYearShengXiao()),
   };
+}
+
+export function getHolidayInfo(
+  year: number,
+  monthIndex: number,
+  day: number,
+  dayOfWeek: number
+): { holiday: HolidayInfo | null; isOff: boolean } {
+  const key = formatDateKey(year, monthIndex, day);
+  const explicit = FIXED_TAIWAN_HOLIDAYS[key];
+  if (explicit) {
+    return { holiday: explicit, isOff: !explicit.isMakeUpWorkday };
+  }
+
+  // Dynamic Taiwanese national holiday check for 2029–2033
+  if (year >= 2029) {
+    const solar = Solar.fromYmd(year, monthIndex + 1, day);
+    const lunar = solar.getLunar();
+    const nextLunar = solar.next(1).getLunar();
+    const next2Lunar = solar.next(2).getLunar();
+    const lm = lunar.getMonth();
+    const ld = lunar.getDay();
+    const jieQi = toTraditional(lunar.getJieQi());
+    const mmdd = `${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+    let name = '';
+    if (mmdd === '01-01') name = '元旦';
+    else if (mmdd === '02-28') name = '和平紀念日';
+    else if (mmdd === '04-04') name = '兒童節';
+    else if (jieQi === '清明') name = '清明節';
+    else if (mmdd === '05-01') name = '勞動節';
+    else if (mmdd === '09-28') name = '教師節';
+    else if (mmdd === '10-10') name = '國慶日';
+    else if (mmdd === '10-25') name = '光復紀念日';
+    else if (mmdd === '12-25') name = '行憲紀念日';
+    else if (next2Lunar.getMonth() === 1 && next2Lunar.getDay() === 1) name = '小年夜';
+    else if (nextLunar.getMonth() === 1 && nextLunar.getDay() === 1) name = '除夕';
+    else if (lm === 1 && ld === 1) name = '春節初一';
+    else if (lm === 1 && ld === 2) name = '春節初二';
+    else if (lm === 1 && ld === 3) name = '春節初三';
+    else if (lm === 5 && ld === 5) name = '端午節';
+    else if (lm === 8 && ld === 15) name = '中秋節';
+
+    if (name) {
+      return { holiday: { name, isNationalHoliday: true }, isOff: true };
+    }
+  }
+
+  const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+  return { holiday: null, isOff: isWeekend };
+}
+
+export function getLunarText(year: number, monthIndex: number, day: number): string {
+  const key = formatDateKey(year, monthIndex, day);
+  const explicit = FIXED_TAIWAN_HOLIDAYS[key];
+  if (explicit) return explicit.name;
+
+  const info = getFullLunarInfo(year, monthIndex, day);
+  if (info.lunarFestival) return info.lunarFestival;
+  if (info.jieQi) return info.jieQi;
+  if (info.solarFestival) return info.solarFestival;
+  if (info.dayName === '初一') return info.monthName;
+  return info.dayName;
 }

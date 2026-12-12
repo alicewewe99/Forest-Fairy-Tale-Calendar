@@ -1,106 +1,101 @@
 import React, { useState } from 'react';
-import { Sparkles, Scroll, Heart, BookOpen, Flame, ShieldCheck, Check, Copy } from 'lucide-react';
+import { Sparkles, Check, Copy, X } from 'lucide-react';
 import { LOVE_POEM_CARDS, LOVE_STORY_CARDS, NUWA_BLESSING_INFO } from '../data/loveOraclePoemData';
 import { LovePoemCard, LoveStoryCard } from '../types';
+import { FolkDivider } from './FolkOrnaments';
 
 type StageType = 'all' | 'single' | 'ambiguous' | 'dating' | 'married' | 'reunion';
+
+const STAGE_OPTIONS: { id: StageType; label: string; icon: string }[] = [
+  { id: 'all', label: '全部階段', icon: '🌟' },
+  { id: 'single', label: '單身祈緣', icon: '💖' },
+  { id: 'ambiguous', label: '曖昧心意', icon: '🌸' },
+  { id: 'dating', label: '戀愛交往', icon: '💑' },
+  { id: 'married', label: '婚姻白首', icon: '💍' },
+  { id: 'reunion', label: '復合重圓', icon: '🕊️' },
+];
 
 export const LovePoemSection: React.FC = () => {
   const [poemResult, setPoemResult] = useState<LovePoemCard | null>(null);
   const [storyResult, setStoryResult] = useState<LoveStoryCard | null>(null);
   const [stage, setStage] = useState<StageType>('all');
-  const [showTalismanModal, setShowTalismanModal] = useState<boolean>(false);
-  const [copiedTalisman, setCopiedTalisman] = useState<boolean>(false);
+  const [showTalismanModal, setShowTalismanModal] = useState(false);
+  const [copiedTalisman, setCopiedTalisman] = useState(false);
 
-  // Draw random poem (32 poems)
   const drawPoem = () => {
-    const randomPoem = LOVE_POEM_CARDS[Math.floor(Math.random() * LOVE_POEM_CARDS.length)];
-    setPoemResult(randomPoem);
+    setPoemResult(LOVE_POEM_CARDS[Math.floor(Math.random() * LOVE_POEM_CARDS.length)]);
   };
 
-  // Draw random story card (30 cards)
   const drawStory = () => {
-    const randomStory = LOVE_STORY_CARDS[Math.floor(Math.random() * LOVE_STORY_CARDS.length)];
-    setStoryResult(randomStory);
+    setStoryResult(LOVE_STORY_CARDS[Math.floor(Math.random() * LOVE_STORY_CARDS.length)]);
   };
 
-  // Draw both together
   const drawCombo = () => {
-    const randomPoem = LOVE_POEM_CARDS[Math.floor(Math.random() * LOVE_POEM_CARDS.length)];
-    const randomStory = LOVE_STORY_CARDS[Math.floor(Math.random() * LOVE_STORY_CARDS.length)];
-    setPoemResult(randomPoem);
-    setStoryResult(randomStory);
+    setPoemResult(LOVE_POEM_CARDS[Math.floor(Math.random() * LOVE_POEM_CARDS.length)]);
+    setStoryResult(LOVE_STORY_CARDS[Math.floor(Math.random() * LOVE_STORY_CARDS.length)]);
   };
 
-  // Copy talisman blessing text
   const handleCopyTalisman = () => {
-    const text = `【秦芸殿 女媧娘娘 愛情加持符】\n天作之合 • 永結同心 • 遇見正緣 • 琴瑟和鳴\n拜請女媧娘娘護佑，為所有遇見愛情課題的人賜福消災，隨身攜帶吸引好愛情能量接近！`;
+    const text = `【秦芸殿 女媧娘娘 愛情加持符】\n天作之合 · 永結同心 · 遇見正緣 · 琴瑟和鳴\n拜請女媧娘娘護佑，為所有遇見愛情課題的人賜福消災，隨身攜帶吸引好愛情能量接近！`;
     navigator.clipboard?.writeText(text);
     setCopiedTalisman(true);
     setTimeout(() => setCopiedTalisman(false), 2500);
   };
 
+  const stageRows: { key: keyof LovePoemCard['stageAdvice']; label: string; icon: string; span?: boolean }[] = [
+    { key: 'single', label: '單身階段', icon: '💖' },
+    { key: 'ambiguous', label: '曖昧階段', icon: '🌸' },
+    { key: 'dating', label: '交往階段', icon: '💑' },
+    { key: 'married', label: '結婚白首', icon: '💍' },
+    { key: 'reunion', label: '復合重圓', icon: '🕊️', span: true },
+  ];
+
   return (
-    <div className="space-y-3.5 pt-1" id="lovePoemOracleSanctuary">
-      {/* Introduction Card */}
-      <div className="bg-gradient-to-r from-[#FFF0F3] via-[#FFE5EC] to-[#FFF5EB] border-2 border-[#F4ACB7] rounded-2xl p-3 sm:p-4 shadow-xs">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xl">💖</span>
-              <h3 className="text-sm sm:text-base font-black text-[#590D22]">
-                【佛化人生】 愛情籤詩卡
-              </h3>
-              <span className="text-[10px] bg-[#E76F51] text-white px-2 py-0.5 rounded-full font-extrabold">
-                全台首副愛情專屬籤詩
-              </span>
-              <span className="text-[10px] bg-[#D8577B] text-white px-2 py-0.5 rounded-full font-extrabold">
-                拜請 女媧娘娘 護佑加持
-              </span>
+    <div className="space-y-4 pt-2" id="lovePoemOracleSanctuary">
+      {/* Intro block harmonized with warm madder-crimson & parchment gouache palette */}
+      <div className="bg-[#FDF1EB] border border-[#DDA398] rounded-2xl p-3.5 sm:p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="text-[11px] font-bold text-[#9E2A2B]">
+              全台首副愛情專屬籤詩 · 拜請 女媧娘娘 護佑加持
             </div>
-            <p className="text-xs text-[#800F2F] mt-1 leading-relaxed">
-              全台第一副專為愛情難題所設計的籤詩牌卡，精選 <b>32 首經典古詩</b> 與 <b>30 張愛情故事牌卡</b>，為單身、曖昧、交往、結婚或復合等不同階段的感情疑惑提供明確指引。
+            <h3 className="font-folk-display text-base sm:text-lg font-bold text-[#4D1719]">
+              【佛化人生】愛情籤詩卡
+            </h3>
+            <p className="text-xs text-[#6B2D26] leading-relaxed">
+              精選 <strong>32 首經典古詩</strong> 與 <strong>30 張愛情故事牌卡</strong>，為單身、曖昧、交往、結婚或復合等不同階段的感情疑惑提供明晰指引。
             </p>
           </div>
           <button
+            type="button"
             onClick={() => setShowTalismanModal(true)}
-            className="flex-shrink-0 bg-[#E01E37] hover:bg-[#C71F37] text-white text-xs font-bold px-2.5 py-1.5 rounded-xl shadow-xs transition active:scale-95 flex items-center gap-1 cursor-pointer"
-            title="查看女媧娘娘愛情加持符"
+            className="shrink-0 min-h-[38px] bg-[#9E2A2B] hover:bg-[#7F1F20] text-[#FFF8EC] text-xs font-bold px-3 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1.5 cursor-pointer border border-[#E6B055]/50 whitespace-nowrap"
           >
-            <span>📜</span>
-            <span className="hidden sm:inline">愛情加持符</span>
+            <span>🏮</span>
+            <span>愛情加持符</span>
           </button>
         </div>
-
-        {/* Deity & Temple Note */}
-        <div className="mt-2 pt-2 border-t border-[#F8B7C4] flex items-center justify-between text-[11px] text-[#A4133C] flex-wrap gap-1">
-          <span>🏛️ <b>秦芸殿 奉祀 女媧娘娘</b> 慈悲護持，誠心祈求必獲一段天作之合姻緣</span>
-          <span className="text-[#C9184A] font-semibold">隨身配戴愛情加持符 • 吸引正緣正桃花</span>
+        <div className="mt-2.5 pt-2 border-t border-[#E6BCB3] text-[11px] text-[#7D352B] flex flex-wrap items-center justify-between gap-1">
+          <span>秦芸殿奉祀女媧娘娘慈悲護持，誠心祈求必獲天作之合良緣</span>
+          <span className="font-medium text-[#9E2A2B]">隨身請領加持符 · 凝聚正向桃花能量</span>
         </div>
       </div>
 
-      {/* Stage Selector */}
-      <div className="bg-[#FFFDF9] border border-[#E9DAC1] rounded-2xl p-2.5">
-        <div className="text-xs font-extrabold text-[#7F5539] mb-1.5 flex items-center gap-1">
-          <Heart className="w-3.5 h-3.5 text-[#E76F51]" />
-          <span>選擇你目前面臨的感情課題階段（指引將自動加強標示）：</span>
+      {/* Stage Filter */}
+      <div className="space-y-2">
+        <div className="text-xs font-bold text-[#5E3420]">
+          選擇目前的感情課題階段（指引將自動醒目標示）
         </div>
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          {[
-            { id: 'all', label: '全部階段', icon: '🌟' },
-            { id: 'single', label: '單身祈緣', icon: '💖' },
-            { id: 'ambiguous', label: '曖昧心意', icon: '🌸' },
-            { id: 'dating', label: '戀愛交往', icon: '💑' },
-            { id: 'married', label: '婚姻白首', icon: '💍' },
-            { id: 'reunion', label: '復合重圓', icon: '🕊️' },
-          ].map((st) => (
+          {STAGE_OPTIONS.map((st) => (
             <button
               key={st.id}
-              onClick={() => setStage(st.id as StageType)}
-              className={`px-2.5 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer flex items-center gap-1 ${
+              type="button"
+              onClick={() => setStage(st.id)}
+              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer flex items-center gap-1 shrink-0 ${
                 stage === st.id
-                  ? 'bg-[#590D22] text-white shadow-xs'
-                  : 'bg-[#FFF0F3] border border-[#F4ACB7] text-[#800F2F] hover:bg-[#FFE5EC]'
+                  ? 'bg-[#7A2322] text-[#FFF8EC] shadow-2xs'
+                  : 'bg-[#F8EAD4] border border-[#D8B27C] text-[#532919] hover:bg-[#F2DCBA]'
               }`}
             >
               <span>{st.icon}</span>
@@ -110,204 +105,138 @@ export const LovePoemSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Action Buttons */}
+      {/* Draw Actions */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button
+          type="button"
           onClick={drawPoem}
-          className="bg-[#D8577B] hover:bg-[#C24166] active:scale-98 text-white font-extrabold text-xs sm:text-sm py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer"
+          className="min-h-[44px] bg-[#9E2A2B] hover:bg-[#822021] active:scale-[0.98] text-[#FFF9EE] font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer border border-[#6E1A1B]"
         >
           <span>🌸</span>
           <span>抽愛情古詩籤 (32首)</span>
         </button>
 
         <button
+          type="button"
           onClick={drawStory}
-          className="bg-[#8B5A2B] hover:bg-[#6F441F] active:scale-98 text-white font-extrabold text-xs sm:text-sm py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer"
+          className="min-h-[44px] bg-[#7A4424] hover:bg-[#62351A] active:scale-[0.98] text-[#FFF9EE] font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer border border-[#542D16]"
         >
           <span>💌</span>
           <span>抽愛情故事牌 (30張)</span>
         </button>
 
         <button
+          type="button"
           onClick={drawCombo}
-          className="bg-[#E76F51] hover:bg-[#D45A3C] active:scale-98 text-white font-extrabold text-xs sm:text-sm py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer"
+          className="min-h-[44px] bg-[#C47C24] hover:bg-[#A8671A] active:scale-[0.98] text-[#FFF9EE] font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer border border-[#8E5614]"
         >
           <Sparkles className="w-4 h-4" />
           <span>籤詩＋故事 綜合求指引</span>
         </button>
       </div>
 
-      {/* Display Results */}
+      {/* Results */}
       {!poemResult && !storyResult ? (
-        <div className="h-44 bg-[#FFF8F0] border-2 border-dashed border-[#F4ACB7] rounded-2xl flex flex-col items-center justify-center text-[#8B5A2B] text-xs p-4 text-center">
-          <span className="text-4xl mb-2">🏮</span>
-          <p className="font-extrabold text-sm text-[#590D22]">心中默念心儀對象姓名或您目前的感情疑惑</p>
-          <p className="text-[11px] text-[#A4133C] mt-1 max-w-md">
-            點選上方按鈕，恭請女媧娘娘賜福，為您抽取專屬的經典愛情古詩籤或情境故事指引牌卡
+        <div className="folk-dashed-frame bg-[#FFFDF8]/80 rounded-2xl py-10 px-4 text-center space-y-1.5">
+          <div className="text-3xl">🏮</div>
+          <p className="font-folk-display font-bold text-sm sm:text-base text-[#4A1E17]">
+            心中默念對象姓名或目前的感情疑惑
+          </p>
+          <p className="text-xs text-[#7D4B32] max-w-md mx-auto leading-relaxed">
+            點選上方按鈕，恭請女媧娘娘護佑，抽取專屬的經典愛情古詩籤或情境故事牌卡。
           </p>
         </div>
       ) : (
         <div className="space-y-4">
-          {/* 1. Poem Card Result */}
           {poemResult && (
-            <div className="bg-gradient-to-b from-[#FFFDF9] to-[#FFF5EB] border-2 border-[#D4A373] rounded-2xl p-4 sm:p-5 shadow-sm space-y-3 relative overflow-hidden">
-              <div className="flex items-center justify-between border-b border-[#E9DAC1] pb-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">📜</span>
-                  <span className="text-xs font-black text-[#B23B1E]">
-                    第 {poemResult.id} 籤 • {poemResult.dynasty}
-                  </span>
-                  <span className="text-xs font-bold text-[#8B5A2B]">
-                    {poemResult.author}
-                  </span>
+            <div className="bg-[#FFFDF8] border border-[#CFA064] rounded-2xl p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E7CFA8] text-xs">
+                <div className="text-[#8E2A23] font-bold tabular-nums">
+                  第 {poemResult.id} 籤 · {poemResult.dynasty} · {poemResult.author}
                 </div>
-                <div className="text-xs bg-[#FAF0CA] border border-[#E0A96D] text-[#582F0E] px-2 py-0.5 rounded-full font-bold">
-                  寓意：{poemResult.coreMeaning}
+                <div className="text-[#6E442A] font-medium">
+                  核心寓意：{poemResult.coreMeaning}
                 </div>
               </div>
 
-              {/* Title & Poem verses */}
-              <div className="text-center py-3 bg-[#FFF0F3]/60 border border-[#F4ACB7]/50 rounded-xl">
-                <h4 className="text-base sm:text-lg font-black text-[#590D22] tracking-wider mb-2">
+              <div className="text-center py-4 px-3 bg-[#FCF2E4] border border-[#E4C598] rounded-xl">
+                <h4 className="font-folk-display text-lg sm:text-xl font-black text-[#4D1719] tracking-wider mb-2.5">
                   {poemResult.title}
                 </h4>
-                <div className="space-y-1 font-serif text-sm sm:text-base text-[#43281C] font-bold">
+                <div className="font-folk-display space-y-1.5 text-sm sm:text-base text-[#382015] font-semibold leading-relaxed">
                   {poemResult.poem.map((line, idx) => (
                     <div key={idx}>{line}</div>
                   ))}
                 </div>
               </div>
 
-              {/* Allusion */}
-              <div className="bg-[#FAF0CA]/50 p-3 rounded-xl border border-[#E0A96D]/60 text-xs text-[#582F0E] space-y-1">
-                <b className="text-[#8B5A2B] flex items-center gap-1">
-                  <span>📖</span>
-                  <span>【經典詩韻與典故】：</span>
-                </b>
-                <p className="leading-relaxed">{poemResult.allusion}</p>
+              <div className="text-xs text-[#54301D] leading-relaxed space-y-1">
+                <div className="font-bold text-[#7A3021]">經典詩韻與典故</div>
+                <p>{poemResult.allusion}</p>
               </div>
 
-              {/* Stage Advice Grid */}
-              <div className="space-y-2">
-                <div className="text-xs font-black text-[#43281C] flex items-center gap-1">
-                  <span>🧭</span>
-                  <span>【各階段感情指引】：</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  {/* Single */}
-                  <div className={`p-2.5 rounded-xl border transition ${
-                    stage === 'single'
-                      ? 'bg-[#FFF0F3] border-[#E01E37] ring-2 ring-[#E01E37]/30'
-                      : 'bg-white border-[#E9DAC1]'
-                  }`}>
-                    <div className="font-extrabold text-[#A4133C] flex items-center justify-between mb-0.5">
-                      <span>💖 單身階段</span>
-                      {stage === 'single' && <span className="text-[10px] bg-[#E01E37] text-white px-1.5 py-0.2 rounded-full">當前焦點</span>}
-                    </div>
-                    <p className="text-[#43281C] text-[11px] leading-relaxed">{poemResult.stageAdvice.single}</p>
-                  </div>
+              <FolkDivider />
 
-                  {/* Ambiguous */}
-                  <div className={`p-2.5 rounded-xl border transition ${
-                    stage === 'ambiguous'
-                      ? 'bg-[#FFF0F3] border-[#E01E37] ring-2 ring-[#E01E37]/30'
-                      : 'bg-white border-[#E9DAC1]'
-                  }`}>
-                    <div className="font-extrabold text-[#C9184A] flex items-center justify-between mb-0.5">
-                      <span>🌸 曖昧階段</span>
-                      {stage === 'ambiguous' && <span className="text-[10px] bg-[#E01E37] text-white px-1.5 py-0.2 rounded-full">當前焦點</span>}
-                    </div>
-                    <p className="text-[#43281C] text-[11px] leading-relaxed">{poemResult.stageAdvice.ambiguous}</p>
-                  </div>
-
-                  {/* Dating */}
-                  <div className={`p-2.5 rounded-xl border transition ${
-                    stage === 'dating'
-                      ? 'bg-[#FFF0F3] border-[#E01E37] ring-2 ring-[#E01E37]/30'
-                      : 'bg-white border-[#E9DAC1]'
-                  }`}>
-                    <div className="font-extrabold text-[#7209B7] flex items-center justify-between mb-0.5">
-                      <span>💑 交往階段</span>
-                      {stage === 'dating' && <span className="text-[10px] bg-[#E01E37] text-white px-1.5 py-0.2 rounded-full">當前焦點</span>}
-                    </div>
-                    <p className="text-[#43281C] text-[11px] leading-relaxed">{poemResult.stageAdvice.dating}</p>
-                  </div>
-
-                  {/* Married */}
-                  <div className={`p-2.5 rounded-xl border transition ${
-                    stage === 'married'
-                      ? 'bg-[#FFF0F3] border-[#E01E37] ring-2 ring-[#E01E37]/30'
-                      : 'bg-white border-[#E9DAC1]'
-                  }`}>
-                    <div className="font-extrabold text-[#2A9D8F] flex items-center justify-between mb-0.5">
-                      <span>💍 結婚白首</span>
-                      {stage === 'married' && <span className="text-[10px] bg-[#E01E37] text-white px-1.5 py-0.2 rounded-full">當前焦點</span>}
-                    </div>
-                    <p className="text-[#43281C] text-[11px] leading-relaxed">{poemResult.stageAdvice.married}</p>
-                  </div>
-
-                  {/* Reunion */}
-                  <div className={`sm:col-span-2 p-2.5 rounded-xl border transition ${
-                    stage === 'reunion'
-                      ? 'bg-[#FFF0F3] border-[#E01E37] ring-2 ring-[#E01E37]/30'
-                      : 'bg-white border-[#E9DAC1]'
-                  }`}>
-                    <div className="font-extrabold text-[#457B9D] flex items-center justify-between mb-0.5">
-                      <span>🕊️ 復合重圓</span>
-                      {stage === 'reunion' && <span className="text-[10px] bg-[#E01E37] text-white px-1.5 py-0.2 rounded-full">當前焦點</span>}
-                    </div>
-                    <p className="text-[#43281C] text-[11px] leading-relaxed">{poemResult.stageAdvice.reunion}</p>
-                  </div>
+              <div className="space-y-2.5">
+                <div className="text-xs font-bold text-[#4A2213]">各階段感情指引</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  {stageRows.map((row) => {
+                    const isFocused = stage === row.key;
+                    return (
+                      <div
+                        key={row.key}
+                        className={`p-3 rounded-xl border transition ${row.span ? 'sm:col-span-2' : ''} ${
+                          isFocused
+                            ? 'bg-[#FDF0EB] border-[#B83B28] ring-2 ring-[#B83B28]/20'
+                            : 'bg-[#FAF3E6]/65 border-[#E5CCA6]'
+                        }`}
+                      >
+                        <div className="font-bold text-[#5A2219] flex items-center justify-between mb-1">
+                          <span>{row.icon} {row.label}</span>
+                          {isFocused && (
+                            <span className="text-[11px] font-bold text-[#B83B28]">當前焦點</span>
+                          )}
+                        </div>
+                        <p className="text-[#452819] leading-relaxed">
+                          {poemResult.stageAdvice[row.key]}
+                        </p>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Divine Blessing */}
-              <div className="bg-[#E01E37]/10 border border-[#E01E37]/30 rounded-xl p-2.5 text-xs text-[#800F2F] flex items-center gap-2">
-                <span className="text-xl">✨</span>
-                <div>
-                  <b className="text-[#A4133C]">【女媧娘娘神聖加持】：</b>
-                  <span>{poemResult.blessing}</span>
-                </div>
+              <div className="pt-3 border-t border-[#E7CFA8] text-xs text-[#7D2421] leading-relaxed">
+                <strong>女媧娘娘祝福：</strong>{poemResult.blessing}
               </div>
             </div>
           )}
 
-          {/* 2. Story Card Result */}
           {storyResult && (
-            <div className="bg-[#FFFDF9] border-2 border-[#F4ACB7] rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between border-b border-[#F8B7C4] pb-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">💌</span>
-                  <span className="text-xs font-black text-[#590D22]">
-                    愛情故事牌卡 • 第 {storyResult.id} 張
-                  </span>
-                </div>
-                <div className="text-xs bg-[#FFE5EC] text-[#800F2F] font-bold px-2 py-0.5 rounded-full">
-                  主題：{storyResult.theme}
-                </div>
+            <div className="bg-[#FFFDF8] border border-[#DDA398] rounded-2xl p-4 sm:p-5 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#EBC7BE] text-xs">
+                <span className="font-bold text-[#8E2A23] tabular-nums">
+                  愛情故事牌卡 · 第 {storyResult.id} 張
+                </span>
+                <span className="text-[#7A3F32] font-medium">主題：{storyResult.theme}</span>
               </div>
 
-              <div className="text-center py-2">
-                <h4 className="text-base font-black text-[#800F2F]">
-                  {storyResult.title}
-                </h4>
-              </div>
+              <h4 className="font-folk-display text-center text-base sm:text-lg font-bold text-[#4D1719]">
+                {storyResult.title}
+              </h4>
 
-              {/* Story scene */}
-              <div className="bg-[#FFF0F3] p-3 rounded-xl border border-[#F4ACB7] text-xs text-[#590D22] leading-relaxed">
-                <b className="text-[#A4133C] block mb-1">【情境情結】：</b>
-                <p>{storyResult.story}</p>
-              </div>
+              <p className="text-xs sm:text-sm text-[#4A251B] leading-relaxed bg-[#FDF1EB] p-3.5 rounded-xl border border-[#EBC7BE]">
+                {storyResult.story}
+              </p>
 
-              {/* Insight & Advice */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                <div className="bg-[#FAF0CA]/60 p-2.5 rounded-xl border border-[#E0A96D] text-[#582F0E]">
-                  <b className="text-[#8B5A2B] block mb-1">💡【愛情心靈啟發】：</b>
-                  <p>{storyResult.insight}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
+                <div className="space-y-1">
+                  <div className="font-bold text-[#7A4424]">愛情心靈啟發</div>
+                  <p className="text-[#4C2E1D] leading-relaxed">{storyResult.insight}</p>
                 </div>
-                <div className="bg-[#E9F5ED] p-2.5 rounded-xl border border-[#A7C957] text-[#2D6A4F]">
-                  <b className="text-[#1B4332] block mb-1">🎁【戀愛錦囊建言】：</b>
-                  <p>{storyResult.advice}</p>
+                <div className="space-y-1">
+                  <div className="font-bold text-[#445C3E]">戀愛錦囊建言</div>
+                  <p className="text-[#354930] leading-relaxed">{storyResult.advice}</p>
                 </div>
               </div>
             </div>
@@ -315,106 +244,104 @@ export const LovePoemSection: React.FC = () => {
         </div>
       )}
 
-      {/* Nuwa Talisman Card Preview & Prayer Guide */}
-      <div className="bg-gradient-to-br from-[#85182A] via-[#9B2226] to-[#670E1A] text-white rounded-2xl p-4 shadow-md border-2 border-[#D4A373]">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-3 text-center sm:text-left">
-            <div className="w-12 h-12 rounded-2xl bg-[#FFE5EC]/20 border border-[#F4ACB7] flex items-center justify-center text-2xl flex-shrink-0">
-              🏮
-            </div>
-            <div>
-              <h4 className="text-sm sm:text-base font-black tracking-wide flex items-center justify-center sm:justify-start gap-1.5">
-                <span>女媧娘娘 愛情加持符</span>
-                <span className="text-[10px] bg-[#E76F51] text-white px-2 py-0.2 rounded-full font-bold">
-                  秦芸殿良緣正契
-                </span>
-              </h4>
-              <p className="text-[11px] text-[#FFE5EC] opacity-90 mt-0.5 leading-relaxed">
-                隨身攜帶吸引好愛情能量，拜請女媧娘娘護佑，誠心祈求必獲天作之合。
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              onClick={() => setShowTalismanModal(true)}
-              className="bg-[#FAF0CA] hover:bg-[#F4D35E] text-[#582F0E] text-xs font-black px-3 py-2 rounded-xl transition shadow-xs active:scale-95 cursor-pointer"
-            >
-              檢視加持符
-            </button>
-            <button
-              onClick={handleCopyTalisman}
-              className="bg-[#E76F51] hover:bg-[#D45A3C] text-white text-xs font-black px-3 py-2 rounded-xl transition shadow-xs active:scale-95 flex items-center gap-1 cursor-pointer"
-            >
-              {copiedTalisman ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedTalisman ? '已隨身加持' : '隨身加持'}</span>
-            </button>
-          </div>
+      {/* Nuwa Talisman Banner */}
+      <div className="bg-gradient-to-r from-[#7B1F1E] via-[#942925] to-[#6D1B1A] text-[#FFF7E8] rounded-2xl p-4 border border-[#E6B055] flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="text-center sm:text-left space-y-0.5">
+          <div className="text-[11px] text-[#F5D284] font-medium">秦芸殿良緣正契</div>
+          <h4 className="font-folk-display text-sm sm:text-base font-bold tracking-wide">
+            女媧娘娘 愛情加持符
+          </h4>
+          <p className="text-xs text-[#FCE7D9] leading-relaxed">
+            隨身攜帶吸引好愛情能量接近，誠心祈求必獲天作之合。
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowTalismanModal(true)}
+            className="min-h-[38px] bg-[#F6E2BC] hover:bg-[#EED096] text-[#4C1E14] text-xs font-bold px-3.5 py-2 rounded-xl transition active:scale-95 cursor-pointer whitespace-nowrap"
+          >
+            檢視加持符
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyTalisman}
+            className="min-h-[38px] bg-[#D69635] hover:bg-[#BE8228] text-[#2F160C] text-xs font-bold px-3.5 py-2 rounded-xl transition active:scale-95 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+          >
+            {copiedTalisman ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            <span>{copiedTalisman ? '已隨身加持' : '隨身加持'}</span>
+          </button>
         </div>
       </div>
 
-      {/* Modal: 女媧娘娘 愛情加持符詳細圖面 */}
+      {/* Talisman Modal */}
       {showTalismanModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[#FFFDF9] border-4 border-[#B23B1E] rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
+        <div
+          className="fixed inset-0 z-50 bg-[#2A140C]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          onClick={() => setShowTalismanModal(false)}
+        >
+          <div
+            className="folk-paper-card border-2 border-[#B83B28] rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
+              type="button"
               onClick={() => setShowTalismanModal(false)}
-              className="absolute top-3 right-3 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center font-bold cursor-pointer"
+              className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-[#F3E2C3] hover:bg-[#E8CE9F] text-[#4A2213] flex items-center justify-center cursor-pointer"
+              aria-label="關閉"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
 
-            <div className="text-center space-y-3">
-              <span className="text-3xl">🏮</span>
-              <h3 className="text-lg font-black text-[#590D22]">
-                秦芸殿 恭請 女媧娘娘
-              </h3>
-              <div className="text-xs bg-[#E76F51] text-white font-extrabold px-3 py-0.5 rounded-full inline-block">
-                【 愛情加持符 】
+            <div className="text-center space-y-3.5">
+              <div>
+                <div className="text-xs font-bold text-[#9E2A2B]">秦芸殿 · 恭請 女媧娘娘</div>
+                <h3 className="font-folk-display text-lg font-black text-[#4D1719] mt-0.5">
+                  愛情加持符
+                </h3>
               </div>
 
-              {/* Graphic Talisman Box */}
-              <div className="bg-gradient-to-b from-[#B23B1E] via-[#85182A] to-[#670E1A] border-4 border-[#FFD166] text-[#FFF8EE] rounded-2xl p-5 shadow-inner space-y-3 font-serif relative">
-                <div className="border border-[#FFD166]/60 rounded-xl p-3 text-center space-y-2">
-                  <div className="text-[11px] tracking-widest text-[#FFD166] font-sans font-bold">
-                    ★ 敕 令 天 作 之 合 ★
+              <div className="bg-gradient-to-b from-[#9E2A2B] via-[#7F1E1E] to-[#5F1515] border-2 border-[#E6B055] text-[#FFF7E8] rounded-2xl p-4 font-folk-display">
+                <div className="border border-[#E6B055]/70 rounded-xl p-4 space-y-2.5">
+                  <div className="text-[11px] tracking-[0.2em] text-[#F4CA6C] font-sans font-bold">
+                    敕令天作之合
                   </div>
-                  <div className="text-xl sm:text-2xl font-black tracking-widest text-[#FFE5EC]">
+                  <div className="text-2xl font-black tracking-[0.18em] text-[#FFF7E8]">
                     有情人終成眷屬
                   </div>
-                  <div className="text-sm tracking-wider text-[#FFD166]">
-                    琴瑟和鳴 • 永結同心
+                  <div className="text-sm tracking-widest text-[#F4CA6C]">
+                    琴瑟和鳴 · 永結同心
                   </div>
-                  <div className="text-[11px] text-[#FFF8EE] opacity-90 leading-relaxed font-sans">
-                    拜請 女媧娘娘 聖真 普降甘露<br />
-                    護佑善信男女 破除情障 吸引真愛<br />
-                    得遇宿世良緣 白首不相離
-                  </div>
-                  <div className="mt-2 pt-2 border-t border-[#FFD166]/40 flex items-center justify-center gap-1.5 text-[10px] text-[#FFD166] font-sans">
-                    <span>印：</span>
-                    <span className="border border-[#FFD166] px-1.5 py-0.2 rounded-xs bg-[#B23B1E] font-bold">
+                  <p className="text-xs text-[#FCE7D9] leading-relaxed font-sans pt-1">
+                    拜請女媧娘娘護佑祈福<br />
+                    破除情障 · 吸引正向良緣<br />
+                    得遇相知佳偶 · 白首不相離
+                  </p>
+                  <div className="pt-2.5 border-t border-[#E6B055]/40 text-[11px] text-[#F4CA6C] font-sans">
+                    <span className="border border-[#F4CA6C] px-2 py-0.5 rounded-xs font-bold">
                       女媧娘娘姻緣真印
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Guide text */}
-              <p className="text-xs text-[#582F0E] text-left leading-relaxed bg-[#FAF0CA] p-3 rounded-xl border border-[#E0A96D]">
-                <b>【隨身配戴與祈福引導】：</b><br />
+              <p className="text-xs text-[#54301D] text-left leading-relaxed bg-[#F7E8CC] p-3 rounded-xl border border-[#D8B074]">
                 {NUWA_BLESSING_INFO.prayerGuide}
               </p>
 
               <div className="flex items-center gap-2 pt-1">
                 <button
+                  type="button"
                   onClick={handleCopyTalisman}
-                  className="flex-1 bg-[#E01E37] hover:bg-[#C71F37] text-white text-xs sm:text-sm font-bold py-2.5 px-4 rounded-xl shadow-xs transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 min-h-[42px] bg-[#B83B28] hover:bg-[#9B2F1F] text-[#FFF9EE] text-xs sm:text-sm font-bold py-2 px-4 rounded-xl transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {copiedTalisman ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  <span>{copiedTalisman ? '已複製符令與祝福' : '隨身請領加持祝福'}</span>
+                  <span>{copiedTalisman ? '已複製符令祝福' : '隨身請領加持祝福'}</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setShowTalismanModal(false)}
-                  className="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-bold py-2.5 px-4 rounded-xl transition cursor-pointer"
+                  className="min-h-[42px] bg-[#F3E2C3] hover:bg-[#E7CE9F] text-[#4A2213] text-xs sm:text-sm font-bold py-2 px-4 rounded-xl transition cursor-pointer"
                 >
                   關閉
                 </button>
