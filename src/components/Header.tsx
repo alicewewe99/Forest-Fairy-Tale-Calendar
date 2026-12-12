@@ -25,11 +25,11 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="max-w-4xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
         {/* Logo & Mascot Title - Compact & Clean */}
         <div className="flex items-center space-x-1.5 sm:space-x-2 min-w-0">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#FFFBF4] border border-[#D4A373] flex items-center justify-center shadow-xs overflow-hidden flex-shrink-0 p-0.5">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#FFFBF4] border border-[#D4A373] flex items-center justify-center shadow-xs overflow-hidden flex-shrink-0">
             <img 
-              src="/apple-touch-icon.png" 
+              src="/apple-touch-icon.png?v=2" 
               alt="花栗鼠與貓熊童話月曆" 
-              className="w-full h-full object-cover rounded-md"
+              className="w-full h-full object-cover"
               referrerPolicy="no-referrer"
             />
           </div>

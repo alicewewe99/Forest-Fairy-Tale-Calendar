@@ -96,9 +96,9 @@ export const PwaModal: React.FC<PwaModalProps> = ({
         <div className="flex items-center justify-between border-b border-gray-200 pb-2.5 mb-3">
           <div className="flex items-center gap-2.5 text-left">
             <img 
-              src="/apple-touch-icon.png" 
+              src="/apple-touch-icon.png?v=2" 
               alt="桌面圖示預覽" 
-              className="w-10 h-10 rounded-2xl shadow-sm border border-[#A2D2FF] object-cover flex-shrink-0"
+              className="w-10 h-10 rounded-2xl shadow-sm border border-[#D4A373] object-cover flex-shrink-0"
               referrerPolicy="no-referrer"
             />
             <div>
