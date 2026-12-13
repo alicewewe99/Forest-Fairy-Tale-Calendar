@@ -6,8 +6,10 @@ interface SyncModalProps {
   onClose: () => void;
   customStamps: Record<string, string[]>;
   customNotes: Record<string, string>;
+  customShortMemos?: Record<string, string>;
   onImportStamps: (stamps: Record<string, string[]>) => void;
   onImportNotes: (notes: Record<string, string>) => void;
+  onImportShortMemos?: (memos: Record<string, string>) => void;
   onShowToast: (msg: string) => void;
 }
 
@@ -16,8 +18,10 @@ export const SyncModal: React.FC<SyncModalProps> = ({
   onClose,
   customStamps,
   customNotes,
+  customShortMemos = {},
   onImportStamps,
   onImportNotes,
+  onImportShortMemos,
   onShowToast,
 }) => {
   const [pasteData, setPasteData] = useState('');
@@ -33,6 +37,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
         exportedAt: new Date().toISOString(),
         stamps: customStamps,
         notes: customNotes,
+        shortMemos: customShortMemos,
       },
       null,
       2
@@ -68,7 +73,10 @@ export const SyncModal: React.FC<SyncModalProps> = ({
         if (parsed.notes && typeof parsed.notes === 'object') {
           onImportNotes(parsed.notes);
         }
-        onShowToast('已成功還原印章與筆記！');
+        if (parsed.shortMemos && typeof parsed.shortMemos === 'object' && onImportShortMemos) {
+          onImportShortMemos(parsed.shortMemos);
+        }
+        onShowToast('已成功還原印章、簡短備忘與筆記！');
         setPasteData('');
         onClose();
         return;

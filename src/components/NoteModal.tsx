@@ -7,7 +7,9 @@ interface NoteModalProps {
   onClose: () => void;
   dateKey: string | null;
   initialNote: string;
+  initialShortMemo?: string;
   onSaveNote: (dateKey: string, noteText: string) => void;
+  onSaveShortMemo?: (dateKey: string, shortText: string) => void;
   onDeleteNote: (dateKey: string) => void;
   stamps?: string[];
   onToggleStamp?: (dateKey: string, stamp: string) => void;
@@ -27,16 +29,20 @@ export const NoteModal: React.FC<NoteModalProps> = ({
   onClose,
   dateKey,
   initialNote,
+  initialShortMemo = '',
   onSaveNote,
+  onSaveShortMemo,
   onDeleteNote,
   stamps = [],
   onToggleStamp,
 }) => {
   const [noteText, setNoteText] = useState(initialNote);
+  const [shortMemoText, setShortMemoText] = useState(initialShortMemo);
 
   useEffect(() => {
     setNoteText(initialNote);
-  }, [initialNote, dateKey, isOpen]);
+    setShortMemoText(initialShortMemo);
+  }, [initialNote, initialShortMemo, dateKey, isOpen]);
 
   if (!isOpen || !dateKey) return null;
 
@@ -53,11 +59,17 @@ export const NoteModal: React.FC<NoteModalProps> = ({
   const cellSubtext = getLunarText(y, m, d);
 
   const handleSave = () => {
+    if (onSaveShortMemo) {
+      onSaveShortMemo(dateKey, shortMemoText.trim());
+    }
     onSaveNote(dateKey, noteText.trim());
     onClose();
   };
 
   const handleDelete = () => {
+    if (onSaveShortMemo) {
+      onSaveShortMemo(dateKey, '');
+    }
     onDeleteNote(dateKey);
     onClose();
   };
@@ -108,9 +120,9 @@ export const NoteModal: React.FC<NoteModalProps> = ({
             此日印章：{stamps.length > 0 ? <span className="tracking-wider">{stamps.join(' ')}</span> : <span className="font-normal text-[#7D4F35]">尚無</span>}
           </div>
           {onToggleStamp && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-wrap">
               <span className="text-[11px] text-[#7A4A30] mr-0.5">快速蓋印</span>
-              {['💼', '💉', '⭐', '🎈'].map((emoji) => (
+              {['🌰', '🐼', '🐹', '💼', '💉', '🎂', '❤️', '🍀'].map((emoji) => (
                 <button
                   key={emoji}
                   type="button"
@@ -127,6 +139,26 @@ export const NoteModal: React.FC<NoteModalProps> = ({
               ))}
             </div>
           )}
+        </div>
+
+        {/* Short Daily Memo Input */}
+        <div className="mb-3.5">
+          <label
+            htmlFor="modalShortMemoInput"
+            className="text-xs font-bold text-[#5A2D19] mb-1.5 flex items-center justify-between"
+          >
+            <span>當日簡短備忘錄（直接顯示於月曆格內）</span>
+            <span className="text-[11px] font-normal text-[#7D4F35] tabular-nums">{shortMemoText.length}/32 字</span>
+          </label>
+          <input
+            id="modalShortMemoInput"
+            type="text"
+            maxLength={32}
+            value={shortMemoText}
+            onChange={(e) => setShortMemoText(e.target.value)}
+            placeholder="例：15:00 牙醫、記得買菜、帶傘..."
+            className="w-full min-h-[40px] bg-[#FFFDF8] border border-[#C88F4B] focus:border-[#B83B28] focus-visible:ring-2 focus-visible:ring-[#B83B28]/20 rounded-xl px-3 py-2 text-sm text-[#382015] placeholder:text-[#9A6F50] outline-none transition"
+          />
         </div>
 
         {/* Quick Tag Templates */}
@@ -152,24 +184,23 @@ export const NoteModal: React.FC<NoteModalProps> = ({
             htmlFor="noteContentTextarea"
             className="text-xs font-bold text-[#5A2D19] mb-1.5 flex items-center justify-between"
           >
-            <span>筆記內容（儲存後日曆會顯示 📝）</span>
+            <span>詳細筆記內容（儲存後日曆會顯示 📝）</span>
             <span className="text-[11px] font-normal text-[#7D4F35] tabular-nums">{noteText.length} 字</span>
           </label>
           <textarea
             id="noteContentTextarea"
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
-            rows={5}
+            rows={4}
             placeholder="輸入此日的重要待辦、出差行程、看診或生活小記..."
             className="w-full bg-[#FFFDF8] border border-[#C88F4B] focus:border-[#B83B28] focus-visible:ring-2 focus-visible:ring-[#B83B28]/20 rounded-2xl p-3 text-sm text-[#382015] placeholder:text-[#9A6F50] outline-none transition resize-none leading-relaxed"
-            autoFocus
           />
         </div>
 
         {/* Actions */}
         <div className="mt-4 pt-3 border-t border-[#E4CBA4] flex items-center justify-between gap-2">
           <div>
-            {initialNote && (
+            {(initialNote || initialShortMemo) && (
               <button
                 id="deleteNoteBtn"
                 type="button"
@@ -197,7 +228,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({
               className="min-h-[38px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-[#FFF9EE] bg-[#B83B28] hover:bg-[#9B2F1F] active:scale-95 transition flex items-center gap-1.5 cursor-pointer"
             >
               <Save className="w-4 h-4" />
-              <span>儲存筆記</span>
+              <span>儲存內容</span>
             </button>
           </div>
         </div>

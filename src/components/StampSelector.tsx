@@ -8,21 +8,29 @@ export interface StampItem {
 }
 
 export const AVAILABLE_STAMPS: StampItem[] = [
-  { id: '⭐', emoji: '⭐', name: '星星' },
-  { id: '💼', emoji: '💼', name: '公事' },
-  { id: '💉', emoji: '💉', name: '看診' },
-  { id: '🎂', emoji: '🎂', name: '蛋糕' },
-  { id: '☀️', emoji: '☀️', name: '太陽' },
-  { id: '🍖', emoji: '🍖', name: '烤肉' },
   { id: '🌰', emoji: '🌰', name: '橡果' },
-  { id: '🌱', emoji: '🌱', name: '幼苗' },
-  { id: '❤️', emoji: '❤️', name: '愛心' },
-  { id: '🌹', emoji: '🌹', name: '玫瑰' },
-  { id: '☕️', emoji: '☕️', name: '咖啡' },
-  { id: '🎈', emoji: '🎈', name: '聚會' },
-  { id: '✈️', emoji: '✈️', name: '旅行' },
-  { id: '🐿️', emoji: '🐿️', name: '松鼠' },
+  { id: '🎂', emoji: '🎂', name: '蛋糕' },
   { id: '🐼', emoji: '🐼', name: '貓熊' },
+  { id: '🐹', emoji: '🐹', name: '花栗鼠' },
+  { id: '💼', emoji: '💼', name: '公事' },
+  { id: '❤️', emoji: '❤️', name: '愛心' },
+  { id: '🍎', emoji: '🍎', name: '蘋果' },
+  { id: '🥬', emoji: '🥬', name: '青菜' },
+  { id: '🥐', emoji: '🥐', name: '可頌' },
+  { id: '🍀', emoji: '🍀', name: '幸運草' },
+  { id: '🌹', emoji: '🌹', name: '玫瑰' },
+  { id: '☀️', emoji: '☀️', name: '太陽' },
+  { id: '⭐', emoji: '⭐', name: '星星' },
+  { id: '💉', emoji: '💉', name: '看診' },
+  { id: '💊', emoji: '💊', name: '用藥' },
+  { id: '☕️', emoji: '☕️', name: '咖啡' },
+  { id: '🍵', emoji: '🍵', name: '熱茶' },
+  { id: '✈️', emoji: '✈️', name: '旅行' },
+  { id: '🎈', emoji: '🎈', name: '聚會' },
+  { id: '🎁', emoji: '🎁', name: '禮物' },
+  { id: '💰', emoji: '💰', name: '記帳' },
+  { id: '🌧️', emoji: '🌧️', name: '雨天' },
+  { id: '📚', emoji: '📚', name: '學習' },
 ];
 
 interface StampSelectorProps {
@@ -38,8 +46,8 @@ export const StampSelector: React.FC<StampSelectorProps> = ({
   onOpenNotesFolder,
   notesCount = 0,
 }) => {
-  const row1Stamps = AVAILABLE_STAMPS.slice(0, 6);
-  const row2Stamps = AVAILABLE_STAMPS.slice(6);
+  const row1Stamps = AVAILABLE_STAMPS.slice(0, 9);
+  const row2Stamps = AVAILABLE_STAMPS.slice(9);
 
   return (
     <div className="folk-ochre-panel rounded-2xl p-2.5 sm:p-3.5">

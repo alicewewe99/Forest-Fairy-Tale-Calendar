@@ -8,6 +8,7 @@ interface NotesFolderModalProps {
   currentYear: number;
   currentMonth: number;
   customNotes: Record<string, string>;
+  customShortMemos?: Record<string, string>;
   customStamps: Record<string, string[]>;
   onOpenNote: (dateKey: string) => void;
 }
@@ -18,6 +19,7 @@ export const NotesFolderModal: React.FC<NotesFolderModalProps> = ({
   currentYear,
   currentMonth,
   customNotes,
+  customShortMemos = {},
   customStamps,
   onOpenNote,
 }) => {
@@ -29,9 +31,18 @@ export const NotesFolderModal: React.FC<NotesFolderModalProps> = ({
 
   const weekDays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
 
-  const allNotesList = (Object.entries(customNotes) as [string, string][])
-    .filter(([, text]) => typeof text === 'string' && text.trim().length > 0)
-    .map(([dateKey, text]) => {
+  const allDateKeys = Array.from(
+    new Set([...Object.keys(customNotes), ...Object.keys(customShortMemos)])
+  );
+
+  const allNotesList = allDateKeys
+    .map((dateKey) => ({
+      dateKey,
+      text: (customNotes[dateKey] || '').trim(),
+      shortMemo: (customShortMemos[dateKey] || '').trim(),
+    }))
+    .filter((entry) => entry.text.length > 0 || entry.shortMemo.length > 0)
+    .map(({ dateKey, text, shortMemo }) => {
       const [yStr, mStr, dStr] = dateKey.split('-');
       const y = parseInt(yStr, 10);
       const m = parseInt(mStr, 10) - 1;
@@ -51,6 +62,7 @@ export const NotesFolderModal: React.FC<NotesFolderModalProps> = ({
         isOff,
         lunarText,
         text,
+        shortMemo,
         stamps,
       };
     });
@@ -64,6 +76,7 @@ export const NotesFolderModal: React.FC<NotesFolderModalProps> = ({
         const q = searchQuery.trim().toLowerCase();
         return (
           item.text.toLowerCase().includes(q) ||
+          item.shortMemo.toLowerCase().includes(q) ||
           item.dateKey.includes(q) ||
           Boolean(item.holidayName?.toLowerCase().includes(q)) ||
           item.lunarText.toLowerCase().includes(q) ||
@@ -241,9 +254,16 @@ export const NotesFolderModal: React.FC<NotesFolderModalProps> = ({
                         <span className="text-xs tracking-wide">{item.stamps.join('')}</span>
                       )}
                     </div>
-                    <p className="text-xs text-[#382015] line-clamp-3 whitespace-pre-line leading-relaxed">
-                      {item.text}
-                    </p>
+                    {item.shortMemo && (
+                      <div className="px-2 py-1 rounded-lg bg-[#FFF3D6] border border-[#D5A35D]/75 text-xs font-bold text-[#4A2213] truncate">
+                        📌 {item.shortMemo}
+                      </div>
+                    )}
+                    {item.text && (
+                      <p className="text-xs text-[#382015] line-clamp-3 whitespace-pre-line leading-relaxed">
+                        {item.text}
+                      </p>
+                    )}
                   </div>
                   <div className="mt-2.5 pt-2 border-t border-[#ECD8B6] flex items-center justify-between text-[11px] text-[#7D4F35]">
                     <span>

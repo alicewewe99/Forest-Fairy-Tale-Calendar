@@ -24,9 +24,10 @@ interface BeforeInstallPromptEvent extends Event {
 export default function App() {
   const [currentYear, setCurrentYear] = useState<number>(2026);
   const [currentMonth, setCurrentMonth] = useState<number>(0);
-  const [selectedStamp, setSelectedStamp] = useState<string>('⭐');
+  const [selectedStamp, setSelectedStamp] = useState<string>('🌰');
   const [customStamps, setCustomStamps] = useState<Record<string, string[]>>({});
   const [customNotes, setCustomNotes] = useState<Record<string, string>>({});
+  const [customShortMemos, setCustomShortMemos] = useState<Record<string, string>>({});
   const [noteModalDate, setNoteModalDate] = useState<string | null>(null);
   const [isNotesFolderOpen, setIsNotesFolderOpen] = useState(false);
 
@@ -63,6 +64,13 @@ export default function App() {
       // ignore storage access issues
     }
 
+    try {
+      const storedShortMemos = localStorage.getItem('squirrel_cal_short_memos');
+      if (storedShortMemos) setCustomShortMemos(JSON.parse(storedShortMemos));
+    } catch {
+      // ignore storage access issues
+    }
+
     const now = new Date();
     const y = now.getFullYear();
     const m = now.getMonth();
@@ -91,6 +99,15 @@ export default function App() {
     setCustomNotes(newNotes);
     try {
       localStorage.setItem('squirrel_cal_notes', JSON.stringify(newNotes));
+    } catch {
+      // ignore quota error
+    }
+  };
+
+  const saveShortMemos = (newMemos: Record<string, string>) => {
+    setCustomShortMemos(newMemos);
+    try {
+      localStorage.setItem('squirrel_cal_short_memos', JSON.stringify(newMemos));
     } catch {
       // ignore quota error
     }
@@ -146,6 +163,19 @@ export default function App() {
     delete updated[dateKey];
     saveNotes(updated);
     showToast(`已刪除 ${dateKey} 筆記`);
+  };
+
+  const handleSaveShortMemo = (dateKey: string, memoText: string) => {
+    const updated = { ...customShortMemos };
+    const trimmed = memoText.trim();
+    if (trimmed) {
+      updated[dateKey] = trimmed;
+      showToast(`已更新 ${dateKey} 簡短備忘錄`);
+    } else {
+      delete updated[dateKey];
+      showToast(`已清除 ${dateKey} 簡短備忘錄`);
+    }
+    saveShortMemos(updated);
   };
 
   const handleToggleStampForDate = (dateKey: string, stamp: string) => {
@@ -222,12 +252,17 @@ export default function App() {
   };
 
   const currentMonthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
-  const notesCountThisMonth = (Object.entries(customNotes) as [string, string][]).filter(
-    ([k, v]) => k.startsWith(currentMonthPrefix) && typeof v === 'string' && v.trim().length > 0
+  const allSavedDateKeys = Array.from(
+    new Set([...Object.keys(customNotes), ...Object.keys(customShortMemos)])
+  ).filter(
+    (k) =>
+      (typeof customNotes[k] === 'string' && customNotes[k].trim().length > 0) ||
+      (typeof customShortMemos[k] === 'string' && customShortMemos[k].trim().length > 0)
+  );
+  const notesCountThisMonth = allSavedDateKeys.filter((k) =>
+    k.startsWith(currentMonthPrefix)
   ).length;
-  const totalNotesCount = (Object.values(customNotes) as string[]).filter(
-    (v) => typeof v === 'string' && v.trim().length > 0
-  ).length;
+  const totalNotesCount = allSavedDateKeys.length;
 
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -259,8 +294,13 @@ export default function App() {
           </div>
         </figure>
 
-        {/* Today Preview & Copy / Jump Bar */}
-        <TodayBar onCopyToday={handleCopyToday} onGoToToday={handleGoToToday} />
+        {/* Today Preview & Daily Short Memo Bar */}
+        <TodayBar
+          customShortMemos={customShortMemos}
+          onSaveShortMemo={handleSaveShortMemo}
+          onCopyToday={handleCopyToday}
+          onGoToToday={handleGoToToday}
+        />
 
         {/* Month Selector */}
         <MonthSelector
@@ -278,6 +318,7 @@ export default function App() {
           currentMonth={currentMonth}
           customStamps={customStamps}
           customNotes={customNotes}
+          customShortMemos={customShortMemos}
           selectedStamp={selectedStamp}
           onCellClick={handleCellClick}
           onOpenNote={handleOpenNote}
@@ -362,8 +403,10 @@ export default function App() {
         onClose={() => setIsSyncOpen(false)}
         customStamps={customStamps}
         customNotes={customNotes}
+        customShortMemos={customShortMemos}
         onImportStamps={saveStamps}
         onImportNotes={saveNotes}
+        onImportShortMemos={saveShortMemos}
         onShowToast={showToast}
       />
       <NoteModal
@@ -371,7 +414,9 @@ export default function App() {
         onClose={() => setNoteModalDate(null)}
         dateKey={noteModalDate}
         initialNote={noteModalDate ? customNotes[noteModalDate] || '' : ''}
+        initialShortMemo={noteModalDate ? customShortMemos[noteModalDate] || '' : ''}
         onSaveNote={handleSaveNote}
+        onSaveShortMemo={handleSaveShortMemo}
         onDeleteNote={handleDeleteNote}
         stamps={noteModalDate ? customStamps[noteModalDate] || [] : []}
         onToggleStamp={handleToggleStampForDate}
@@ -382,6 +427,7 @@ export default function App() {
         currentYear={currentYear}
         currentMonth={currentMonth}
         customNotes={customNotes}
+        customShortMemos={customShortMemos}
         customStamps={customStamps}
         onOpenNote={handleOpenNote}
       />

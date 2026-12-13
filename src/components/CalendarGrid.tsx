@@ -7,6 +7,7 @@ interface CalendarGridProps {
   currentMonth: number;
   customStamps: Record<string, string[]>;
   customNotes?: Record<string, string>;
+  customShortMemos?: Record<string, string>;
   selectedStamp?: string;
   onCellClick: (dateKey: string) => void;
   onOpenNote: (dateKey: string) => void;
@@ -18,7 +19,8 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
   currentMonth,
   customStamps,
   customNotes = {},
-  selectedStamp = '⭐',
+  customShortMemos = {},
+  selectedStamp = '🌰',
   onCellClick,
   onOpenNote,
   onOpenNotesFolder,
@@ -47,7 +49,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
     prevCells.push(
       <div
         key={`prev-${d}`}
-        className="h-[76px] sm:h-[90px] bg-[#F2E6D2]/65 border border-[#DFC49B]/55 rounded-xl p-1 sm:p-1.5 flex flex-col justify-between opacity-50 select-none"
+        className="h-[88px] sm:h-[104px] bg-[#F2E6D2]/65 border border-[#DFC49B]/55 rounded-xl p-1 sm:p-1.5 flex flex-col justify-between opacity-50 select-none"
       >
         <div className="w-full text-left leading-none">
           <span className="text-xs font-bold text-[#9C7A5B] tabular-nums">{d}</span>
@@ -69,6 +71,8 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
     const isToday = dateKey === todayKey;
     const noteText = customNotes[dateKey] || '';
     const hasNote = Boolean(noteText.trim());
+    const shortMemo = (customShortMemos[dateKey] || '').trim();
+    const hasShortMemo = Boolean(shortMemo);
 
     // Preserve explicit requirement: "休假日粉紅色底色和紅色字體明顯標註" harmonized with folk gouache palette
     const bgClass = isOff
@@ -102,8 +106,8 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
         key={dateKey}
         id={`calCell-${dateKey}`}
         onClick={handleCellClick}
-        className={`group relative h-[76px] sm:h-[90px] rounded-xl p-1 sm:p-1.5 flex flex-col justify-between transition-colors duration-150 active:scale-[0.97] cursor-pointer border ${bgClass} ${todayRing}`}
-        title={`${dateKey} 農曆：${lunar}${holiday ? ` · ${holiday.name}` : ''}${hasNote ? ` · 【筆記】${noteText}` : ''}`}
+        className={`group relative h-[88px] sm:h-[104px] rounded-xl p-1 sm:p-1.5 flex flex-col justify-between transition-colors duration-150 active:scale-[0.97] cursor-pointer border ${bgClass} ${todayRing}`}
+        title={`${dateKey} 農曆：${lunar}${holiday ? ` · ${holiday.name}` : ''}${hasShortMemo ? ` · 備忘：${shortMemo}` : ''}${hasNote ? ` · 【筆記】${noteText}` : ''}`}
       >
         {/* Top: Day number + Note icon + Today/Holiday labels */}
         <div className="w-full flex items-center justify-between leading-none pointer-events-none">
@@ -140,16 +144,29 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
           </div>
         </div>
 
-        {/* Middle: Stamp markers row */}
-        <div className="h-5 sm:h-6 flex items-center justify-center gap-0.5 text-xs sm:text-base pointer-events-none overflow-hidden leading-none">
-          {stamps.length > 0 ? (
-            stamps.map((s, idx) => (
-              <span key={idx} className="select-none">
-                {s}
-              </span>
-            ))
-          ) : (
-            <span className="opacity-0 text-[10px]">·</span>
+        {/* Middle: Stamps + Short Daily Memo preview */}
+        <div className="w-full flex flex-col items-center justify-center gap-0.5 pointer-events-none overflow-hidden">
+          <div className="h-4 sm:h-5 flex items-center justify-center gap-0.5 text-xs sm:text-sm leading-none">
+            {stamps.length > 0 ? (
+              stamps.map((s, idx) => (
+                <span key={idx} className="select-none">
+                  {s}
+                </span>
+              ))
+            ) : (
+              !hasShortMemo && <span className="opacity-0 text-[10px]">·</span>
+            )}
+          </div>
+          {hasShortMemo && (
+            <div
+              className={`w-full px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-bold truncate text-center leading-tight border ${
+                isOff
+                  ? 'bg-[#FFF5F6]/90 border-[#DF98A4] text-[#7D182C]'
+                  : 'bg-[#FFF3D6] border-[#D5A35D]/75 text-[#4A2213]'
+              }`}
+            >
+              {shortMemo}
+            </div>
           )}
         </div>
 
@@ -171,7 +188,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
     nextCells.push(
       <div
         key={`next-${i}`}
-        className="h-[76px] sm:h-[90px] bg-[#F2E6D2]/65 border border-[#DFC49B]/55 rounded-xl p-1 sm:p-1.5 flex flex-col justify-between opacity-50 select-none"
+        className="h-[88px] sm:h-[104px] bg-[#F2E6D2]/65 border border-[#DFC49B]/55 rounded-xl p-1 sm:p-1.5 flex flex-col justify-between opacity-50 select-none"
       >
         <div className="w-full text-left leading-none">
           <span className="text-xs font-bold text-[#9C7A5B] tabular-nums">{i}</span>
@@ -182,7 +199,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
     );
   }
 
-  // Count total off days and notes this month
+  // Count total off days and notes/memos this month
   let totalOffDays = 0;
   let totalNotesThisMonth = 0;
   for (let d = 1; d <= daysInMonth; d++) {
@@ -190,7 +207,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
     const { isOff } = getHolidayInfo(currentYear, currentMonth, d, dayOfWeek);
     if (isOff) totalOffDays++;
     const key = formatDateKey(currentYear, currentMonth, d);
-    if (customNotes[key] && customNotes[key].trim()) {
+    if ((customNotes[key] && customNotes[key].trim()) || (customShortMemos[key] && customShortMemos[key].trim())) {
       totalNotesThisMonth++;
     }
   }
